@@ -8,22 +8,66 @@
         <p class="page-subtitle">Interactive spatial exploration of student peers, verified technical competencies, and reciprocal learning interests</p>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <span class="badge bg-light text-primary border" id="mapPeerCountBadge">Locating Peers...</span>
+        <span class="badge bg-light text-primary border fs-6 px-3 py-2" id="mapPeerCountBadge">
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>Locating Peers...
+        </span>
     </div>
 </div>
 
-<!-- Privacy & Viva Disclosure Alert -->
+<!-- Academic Privacy & Geocoding Transparency Alert -->
 <div class="alert alert-info d-flex align-items-center py-2 px-3 mb-4 rounded-3 small">
-    <i class="bi bi-shield-shaded fs-5 me-2 text-info"></i>
+    <i class="bi bi-shield-shaded fs-5 me-2 text-info flex-shrink-0"></i>
     <div>
-        <strong>Academic Privacy Notice:</strong> Coordinates on this Leaflet OpenStreetMap map represent safe, simulated campus quadrant clusters across the metropolitan university zone. To protect student privacy, real device GPS coordinates are never collected.
+        <strong>Privacy-Protected Academic GIS:</strong> Map markers display verified college campuses and educational tech hubs across India. When voluntary browser geolocation is used, your coordinates are automatically snapped to the nearest campus or city center to ensure private residential addresses are <strong>never</strong> published publicly.
+    </div>
+</div>
+
+<!-- Student Current Location & Privacy Status Bar -->
+<div class="sg-card mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.04), rgba(124, 58, 237, 0.04)); border-left: 4px solid var(--primary);">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-circle bg-white p-2 border shadow-sm text-primary fs-4">
+                <i class="bi bi-geo-alt-fill"></i>
+            </div>
+            <div>
+                <div class="small text-muted fw-semibold">My Academic Location:</div>
+                <div class="fw-bold fs-6" id="myLocationDisplay">
+                    {% if user['institution'] %}
+                        {{ user['institution'] }} {% if user['city'] %}&bull; {{ user['city'] }}{% endif %}
+                    {% elif user['city'] %}
+                        {{ user['city'] }}{% if user['state'] %}, {{ user['state'] }}{% endif %}
+                    {% else %}
+                        <span class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Location Not Configured</span>
+                    {% endif %}
+                </div>
+                <div class="small text-muted" id="myPrivacyDisplay">
+                    Visibility Mode: 
+                    {% if user['location_share_mode'] == 'none' %}
+                        <span class="badge bg-secondary">Private (Hidden from map)</span>
+                    {% elif user['location_share_mode'] == 'city' %}
+                        <span class="badge bg-info text-dark">City Centroid</span>
+                    {% else %}
+                        <span class="badge bg-success">Campus Level (Verified Institution)</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-outline-primary" onclick="promptBrowserGeolocation()">
+                <i class="bi bi-crosshair me-1"></i> Use My Current Location
+            </button>
+            <button class="btn btn-sm btn-primary" onclick="openLocationModal()">
+                <i class="bi bi-pencil-square me-1"></i> Update Campus / Location
+            </button>
+        </div>
     </div>
 </div>
 
 <!-- Filter Controls Row -->
 <div class="sg-card mb-4">
-    <div class="row g-3 align-items-center">
-        <div class="col-md-5">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
             <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-funnel me-1"></i>Filter by Verified Skill:</label>
             <select class="form-select form-select-sm" id="mapSkillFilter">
                 <option value="all">All Verified Skills (No Filter)</option>
@@ -33,17 +77,35 @@
             </select>
         </div>
 
-        <div class="col-md-5">
-            <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-award me-1"></i>Filter by Proficiency Tier:</label>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-geo-fill me-1"></i>Filter by City / Hub:</label>
+            <select class="form-select form-select-sm" id="mapCityFilter">
+                <option value="all">All Indian Cities & Hubs</option>
+                {% for c in available_cities %}
+                <option value="{{ c }}">{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-award me-1"></i>Proficiency Tier:</label>
             <select class="form-select form-select-sm" id="mapLevelFilter">
-                <option value="all">All Proficiency Levels</option>
+                <option value="all">All Levels</option>
                 {% for l in levels %}
                 <option value="{{ l }}">{{ l }}</option>
                 {% endfor %}
             </select>
         </div>
 
-        <div class="col-md-2 text-md-end mt-md-4">
+        <div class="col-md-2">
+            <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-people me-1"></i>Swap Availability:</label>
+            <select class="form-select form-select-sm" id="mapAvailFilter">
+                <option value="all">All Student Peers</option>
+                <option value="available" selected>Open for Skill Swap</option>
+            </select>
+        </div>
+
+        <div class="col-md-2 text-md-end">
             <button class="btn btn-sm btn-primary w-100" onclick="loadPeerMarkers()">
                 <i class="bi bi-arrow-clockwise me-1"></i> Refresh Map
             </button>
@@ -53,20 +115,149 @@
 
 <!-- Interactive Leaflet Map Canvas Card -->
 <div class="sg-card">
-    <div class="sg-card-header">
-        <h4 class="sg-card-title"><i class="bi bi-map-fill text-primary"></i> Interactive Campus Geographic View</h4>
-        <span class="badge bg-light text-muted border">Leaflet &bull; OpenStreetMap Tile Layer</span>
+    <div class="sg-card-header d-flex justify-content-between align-items-center">
+        <h4 class="sg-card-title mb-0"><i class="bi bi-map-fill text-primary"></i> Interactive Campus Geographic View</h4>
+        <span class="badge bg-light text-muted border">Leaflet 1.9.4 &bull; OpenStreetMap Tiles</span>
+    </div>
+
+    <!-- Empty State Alert (Hidden by default, shown when 0 markers) -->
+    <div id="gisEmptyState" class="alert alert-warning py-3 px-4 mb-3 rounded-3 d-none">
+        <div class="d-flex align-items-center">
+            <i class="bi bi-info-circle-fill fs-4 me-3 text-warning"></i>
+            <div>
+                <strong>No peer students located matching your current filters.</strong>
+                <p class="mb-0 small text-muted">Try selecting "All Cities", "All Verified Skills", or "All Student Peers" to view students active at other institutions across India.</p>
+            </div>
+        </div>
     </div>
 
     <!-- Map Canvas Container -->
-    <div id="gisMapCanvas"></div>
+    <div id="gisMapCanvas" style="height: 520px; border-radius: 12px; border: 1px solid #e2e8f0; position: relative;"></div>
 
-    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top small text-muted">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top small text-muted gap-2">
         <div>
-            <i class="bi bi-cursor-fill me-1 text-primary"></i> Click any pin to inspect the student's verified skills and send an instant Skill Swap proposal.
+            <i class="bi bi-cursor-fill me-1 text-primary"></i> Click any pin to inspect the student's campus, verified competencies, and initiate an instant Skill Swap.
         </div>
         <div>
-            Map Engine: <strong>OpenStreetMap / Leaflet 1.9.4</strong>
+            Map Engine: <strong>OpenStreetMap / Leaflet</strong> &bull; Authenticated Campus Geocoding
+        </div>
+    </div>
+</div>
+
+<!-- Manual Location Selection Modal -->
+<div class="modal fade" id="updateLocationModal" tabindex="-1" aria-labelledby="updateLocationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="updateLocationModalLabel">
+                    <i class="bi bi-geo-alt-fill text-primary me-2"></i>Update Academic Location
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-light border small text-muted mb-3">
+                    <i class="bi bi-info-circle me-1 text-primary"></i>
+                    Select your college or university from our verified academic institutions catalog, or specify your city.
+                </div>
+
+                <form id="locationUpdateForm" onsubmit="handleLocationFormSubmit(event)">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Select Verified Institution / College:</label>
+                        <select class="form-select form-select-sm" id="modalInstitutionSelect" onchange="handleInstitutionSelect(this)">
+                            <option value="">-- Choose from Verified Institutions Catalog --</option>
+                            {% for inst in institutions_catalog %}
+                            <option value="{{ inst.name }}" 
+                                    data-city="{{ inst.city }}" 
+                                    data-state="{{ inst.state }}"
+                                    data-lat="{{ inst.lat }}" 
+                                    data-lng="{{ inst.lng }}">
+                                {{ inst.name }} ({{ inst.city }})
+                            </option>
+                            {% endfor %}
+                            <option value="custom">Other / Custom Institution...</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="customInstitutionDiv" style="display: none;">
+                        <label class="form-label small fw-bold">Institution Name:</label>
+                        <input type="text" class="form-control form-control-sm" id="modalCustomInstitution" placeholder="e.g. Bangalore Institute of Technology">
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">City:</label>
+                            <select class="form-select form-select-sm" id="modalCitySelect">
+                                {% for c in available_cities %}
+                                <option value="{{ c }}">{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">State:</label>
+                            <input type="text" class="form-control form-control-sm" id="modalStateInput" value="Karnataka">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Location Privacy Mode:</label>
+                        <select class="form-select form-select-sm" id="modalShareModeSelect">
+                            <option value="institution" selected>Campus Level (Pin placed at college campus - Recommended)</option>
+                            <option value="city">City Level (Pin placed at city center)</option>
+                            <option value="none">Private (Do not show pin on public map)</option>
+                        </select>
+                    </div>
+
+                    <input type="hidden" id="modalLat" value="">
+                    <input type="hidden" id="modalLng" value="">
+
+                    <div id="modalLocationMsg" class="alert d-none small py-2 px-3 mb-3"></div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-sm btn-primary" id="btnSaveLocation">
+                            <i class="bi bi-check-circle me-1"></i> Save Location
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Browser Geolocation Consent Modal -->
+<div class="modal fade" id="geoConsentModal" tabindex="-1" aria-labelledby="geoConsentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="geoConsentModalLabel">
+                    <i class="bi bi-shield-lock-fill text-primary me-2"></i>Location Permission Request
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">
+                    SkillGuide will access your browser's geolocation to identify and snap to your nearest verified educational campus or city centroid.
+                </p>
+                <div class="p-3 bg-light rounded-3 small mb-3 border">
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="bi bi-shield-check text-success fs-5 me-2"></i>
+                        <strong class="text-dark">Privacy Guarantee:</strong>
+                    </div>
+                    <ul class="mb-0 ps-3 text-muted">
+                        <li>Your exact residential coordinates or street address are <strong>never</strong> stored or displayed.</li>
+                        <li>Coordinates are snapped to verified academic campuses or city centers.</li>
+                        <li>You can adjust visibility mode or switch to manual selection at any time.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal" onclick="handleGeoDenied('Cancelled by user')">
+                    No Thanks, Select Manually
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="executeBrowserGeolocation()">
+                    <i class="bi bi-geo-alt-fill me-1"></i> Allow & Detect Campus
+                </button>
+            </div>
         </div>
     </div>
 </div>

@@ -187,3 +187,133 @@ document.addEventListener('DOMContentLoaded', () => {
         initDashboardCharts();
     }
 });
+
+/**
+ * Career Assessment & Readiness Dossier Charts (/report)
+ * Strictly driven by verified backend JSON data (no hardcoded values).
+ */
+function initReportCharts(chartData) {
+    if (!chartData || typeof Chart === 'undefined') return;
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const textColor = isDark ? '#94a3b8' : '#475569';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)';
+
+    // A. Career Compatibility Horizontal Bar Chart
+    const careerCanvas = document.getElementById('reportCareerBarChart');
+    if (careerCanvas && chartData.has_career_data && chartData.career_bar && chartData.career_bar.labels.length) {
+        new Chart(careerCanvas, {
+            type: 'bar',
+            data: {
+                labels: chartData.career_bar.labels,
+                datasets: [{
+                    label: 'Readiness Match (%)',
+                    data: chartData.career_bar.values,
+                    backgroundColor: [
+                        '#4f46e5', '#6366f1', '#7c3aed', '#8b5cf6', '#06b6d4', '#3b82f6'
+                    ],
+                    borderRadius: 6,
+                    barThickness: 20
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        min: 0,
+                        max: 100,
+                        ticks: { color: textColor, callback: (v) => `${v}%` },
+                        grid: { color: gridColor }
+                    },
+                    y: {
+                        ticks: { color: textColor, font: { size: 11, weight: '600' } },
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const state = (chartData.career_bar.states || [])[ctx.dataIndex] || '';
+                                return ` ${ctx.raw}%${state ? ' (' + state + ')' : ''}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // B. Five-Domain Competency Radar Chart
+    const domainCanvas = document.getElementById('reportDomainRadarChart');
+    if (domainCanvas && chartData.has_domain_data && chartData.domain_radar && chartData.domain_radar.values.length) {
+        new Chart(domainCanvas, {
+            type: 'radar',
+            data: {
+                labels: chartData.domain_radar.labels,
+                datasets: [{
+                    label: 'Objective MCQ Score (%)',
+                    data: chartData.domain_radar.values,
+                    backgroundColor: 'rgba(79, 70, 229, 0.22)',
+                    borderColor: '#4f46e5',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#7c3aed',
+                    pointBorderColor: '#fff',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        min: 0,
+                        max: 100,
+                        ticks: { stepSize: 25, color: textColor, backdropColor: 'transparent', font: { size: 10 } },
+                        grid: { color: gridColor },
+                        angleLines: { color: gridColor },
+                        pointLabels: { color: textColor, font: { size: 10, weight: '600' } }
+                    }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    // C. Skill Distribution Doughnut Chart
+    const distCanvas = document.getElementById('reportSkillDistChart');
+    if (distCanvas && chartData.has_skill_dist && chartData.skill_distribution) {
+        new Chart(distCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: chartData.skill_distribution.labels,
+                datasets: [{
+                    data: chartData.skill_distribution.values,
+                    backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444'],
+                    borderWidth: 2,
+                    borderColor: isDark ? '#131d33' : '#ffffff',
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: textColor, boxWidth: 12, padding: 10, font: { size: 11 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ` ${ctx.label}: ${ctx.raw} skill(s)`
+                        }
+                    }
+                }
+            }
+        });
+    }
+}

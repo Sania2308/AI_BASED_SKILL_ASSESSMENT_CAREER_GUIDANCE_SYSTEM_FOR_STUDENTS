@@ -5,12 +5,32 @@
 <div class="page-header-row">
     <div>
         <h1 class="page-title">Peer-to-Peer Skill Swap Platform</h1>
-        <p class="page-subtitle">Collaborative knowledge exchange. Only verified technical skills qualify to teach, ensuring verified learning quality.</p>
+        <p class="page-subtitle">Verified teaching sessions, objective technical assessments, and mentor approval before completion</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('gis.gis_map_view') }}" class="btn-primary-gradient">
             <i class="bi bi-geo-alt"></i> Open GIS Campus Map
         </a>
+    </div>
+</div>
+
+<!-- Verified 6-Stage Skill Swap Lifecycle Banner -->
+<div class="sg-card mb-4 py-3">
+    <div class="small fw-bold text-muted text-uppercase mb-2">
+        <i class="bi bi-diagram-3 text-primary me-1"></i> Verified Skill Swap Completion Workflow
+    </div>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-2">1. REQUESTED</span>
+        <i class="bi bi-arrow-right text-muted d-none d-md-inline"></i>
+        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-2">2. ACCEPTED</span>
+        <i class="bi bi-arrow-right text-muted d-none d-md-inline"></i>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-2">3. IN_PROGRESS (Session)</span>
+        <i class="bi bi-arrow-right text-muted d-none d-md-inline"></i>
+        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-2">4. ASSESSMENT_PENDING</span>
+        <i class="bi bi-arrow-right text-muted d-none d-md-inline"></i>
+        <span class="badge bg-primary text-white px-2 py-2">5. ASSESSMENT_SUBMITTED</span>
+        <i class="bi bi-arrow-right text-muted d-none d-md-inline"></i>
+        <span class="badge bg-success text-white px-2 py-2">6. COMPLETED (Mentor Approved)</span>
     </div>
 </div>
 
@@ -34,7 +54,10 @@
                         <strong class="small">{{ v.skill }}</strong>
                         <span class="text-muted small ms-1">&bull; {{ v.level }} ({{ v.score }}%)</span>
                     </div>
-                    <span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Verified</span>
+                    <span class="badge bg-success">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        {{ 'Mentor-Verified' if v.verification_source == 'mentor_verified' else 'Assessment-Verified' }}
+                    </span>
                 </div>
                 {% else %}
                 <div class="p-3 text-center border rounded-2 bg-light text-muted small">
@@ -43,7 +66,7 @@
                 </div>
                 {% endfor %}
             </div>
-            <p class="text-muted small mb-0"><i class="bi bi-shield-check text-primary me-1"></i>Quality Guarantee: Only verified skills can be taught to peers.</p>
+            <p class="text-muted small mb-0"><i class="bi bi-shield-check text-primary me-1"></i>Quality Guarantee: Only verified skills qualify for teaching peers.</p>
         </div>
 
         <!-- Skills You Want to Learn -->
@@ -57,7 +80,7 @@
             </div>
 
             <div class="input-group mb-2">
-                <input type="text" id="learningInput" class="form-control" placeholder="e.g. Python, SQL, Machine Learning..." onkeydown="if(event.key==='Enter') addLearningSkills();">
+                <input type="text" id="learningInput" class="form-control" placeholder="e.g. Python, SQL, C++, Machine Learning..." onkeydown="if(event.key==='Enter') addLearningSkills();">
                 <button class="btn btn-primary" onclick="addLearningSkills()">
                     <i class="bi bi-plus-lg"></i> Add
                 </button>
@@ -68,7 +91,7 @@
                 {% for s in learning_skills %}
                 <span class="skill-tag" style="background: var(--warning-light); border-color: rgba(245,158,11,0.3); color: var(--warning);">
                     {{ s }}
-                    <i class="bi bi-x-circle-fill ms-1 text-danger cursor-pointer" onclick="removeLearningSkill('{{ s }}')" title="Remove"></i>
+                    <i class="bi bi-x-circle-fill ms-1 text-danger cursor-pointer js-remove-learning-skill" data-skill="{{ s }}" title="Remove"></i>
                 </span>
                 {% else %}
                 <span class="text-muted small">No learning skills added yet. Add technologies you wish to learn above.</span>
@@ -130,8 +153,15 @@
                         </div>
                     </div>
 
-                    <button class="btn btn-sm btn-primary w-100" onclick="openSwapRequestModal({{ p.peer_id }}, '{{ p.name }}', {{ teach_names|tojson }})">
-                        <i class="bi bi-arrow-left-right me-1"></i> Request Skill Swap
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-primary w-100 js-open-swap-modal"
+                        data-peer-id="{{ p.peer_id }}"
+                        data-peer-name="{{ p.name }}"
+                        data-peer-skills="{{ teach_names|join('||') }}"
+                        data-my-skills="{{ verified_teach|map(attribute='skill')|list|join('||') }}"
+                    >
+                        <i class="bi bi-arrow-left-right me-1"></i> Request Skill Learning Session
                     </button>
                 </div>
                 {% else %}
@@ -150,8 +180,8 @@
 <div class="sg-card">
     <div class="sg-card-header">
         <div>
-            <h4 class="sg-card-title"><i class="bi bi-arrow-left-right text-primary"></i> Active Skill Swap Proposals</h4>
-            <p class="text-muted small mb-0">Track the lifecycle of your sent and received skill exchange proposals.</p>
+            <h4 class="sg-card-title"><i class="bi bi-arrow-left-right text-primary"></i> Skill Swap Lifecycle & Pending Actions</h4>
+            <p class="text-muted small mb-0">Every exchange must progress through acceptance, confirmed teaching session, passed technical MCQ, and mentor approval.</p>
         </div>
         <span class="badge bg-light text-muted border">{{ swap_requests|length }} Total Requests</span>
     </div>
@@ -161,43 +191,121 @@
         <table class="table table-hover align-middle small mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Direction</th>
-                    <th>Peer Name</th>
-                    <th>Offered Skill</th>
-                    <th>Requested Skill</th>
-                    <th>Status</th>
-                    <th>Updated At</th>
-                    <th>Actions</th>
+                    <th>Your Role</th>
+                    <th>Peer</th>
+                    <th>Skill to Learn</th>
+                    <th>Swap Status</th>
+                    <th>Assessment Status</th>
+                    <th>Pending Action / Controls</th>
                 </tr>
             </thead>
             <tbody>
                 {% for r in swap_requests %}
+                {% set is_learner = (r.sender_id == user['id']) %}
+                {% set is_mentor = (r.receiver_id == user['id']) %}
                 <tr>
                     <td>
-                        {% if r.sender_id == user['id'] %}
-                        <span class="badge bg-light text-primary border"><i class="bi bi-arrow-up-right me-1"></i>Sent</span>
+                        {% if is_learner %}
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-book me-1"></i>Learner</span>
                         {% else %}
-                        <span class="badge bg-light text-success border"><i class="bi bi-arrow-down-left me-1"></i>Received</span>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-mortarboard me-1"></i>Mentor</span>
                         {% endif %}
                     </td>
-                    <td><strong>{{ r.receiver_name if r.sender_id == user['id'] else r.sender_name }}</strong></td>
-                    <td><span class="badge bg-primary-subtle text-primary">{{ r.teach_skill }}</span></td>
-                    <td><span class="badge bg-warning-subtle text-warning-emphasis">{{ r.learn_skill }}</span></td>
                     <td>
-                        <span class="badge {{ 'bg-success' if r.status == 'Accepted' else ('bg-info text-white' if r.status == 'Completed' else ('bg-secondary' if r.status == 'Cancelled' else 'bg-warning text-dark')) }}">
-                            {{ r.status }}
+                        <strong>{{ r.receiver_name if is_learner else r.sender_name }}</strong>
+                        {% if r.latest_session %}
+                        <div class="text-muted" style="font-size: 0.72rem;">
+                            <i class="bi bi-calendar-event me-1"></i>{{ r.latest_session.scheduled_date }} {{ r.latest_session.scheduled_time }}
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ r.learn_skill }}</span>
+                        <div class="text-muted" style="font-size: 0.72rem;">Offer: {{ r.teach_skill }}</div>
+                    </td>
+                    <td>
+                        {% set st = r.status %}
+                        <span class="badge {{ 'bg-success' if st == 'COMPLETED' else ('bg-primary' if st in ('IN_PROGRESS', 'ASSESSMENT_SUBMITTED') else ('bg-info text-dark' if st == 'ACCEPTED' else ('bg-warning text-dark' if st in ('REQUESTED', 'ASSESSMENT_PENDING') else 'bg-secondary'))) }}">
+                            {{ st }}
+                        </span>
+                        {% if r.completed_at %}
+                        <div class="text-success" style="font-size: 0.7rem;">Done: {{ r.completed_at.split('T')[0] }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% set ast = r.assessment_status %}
+                        <span class="badge {{ 'bg-success' if ast == 'PASSED' else ('bg-danger' if ast == 'FAILED' else ('bg-warning text-dark' if ast == 'PENDING' else 'bg-light text-muted border')) }}">
+                            {{ ast }}{% if r.latest_score is not none %} &bull; {{ r.latest_score }}%{% endif %}
                         </span>
                     </td>
-                    <td class="text-muted">{{ r.updated_at.replace('T', ' ') }}</td>
                     <td>
-                        {% if r.status == 'Pending' and r.receiver_id == user['id'] %}
-                        <button class="btn btn-sm btn-success py-0 px-2" onclick="updateSwapRequestStatus({{ r.id }}, 'Accepted')">Accept</button>
-                        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="updateSwapRequestStatus({{ r.id }}, 'Cancelled')">Decline</button>
-                        {% elif r.status == 'Accepted' %}
-                        <button class="btn btn-sm btn-info text-white py-0 px-2" onclick="updateSwapRequestStatus({{ r.id }}, 'Completed')">Mark Completed</button>
-                        {% else %}
-                        <span class="text-muted small">&bull;</span>
-                        {% endif %}
+                        <div class="d-flex flex-wrap gap-1 align-items-center">
+                            {% if r.status == 'REQUESTED' %}
+                                {% if is_mentor %}
+                                <button class="btn btn-sm btn-success py-0 px-2" onclick="respondSwapRequest({{ r.id }}, 'accept')">Accept</button>
+                                <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="respondSwapRequest({{ r.id }}, 'reject')">Decline</button>
+                                {% else %}
+                                <span class="text-muted me-1">Awaiting mentor</span>
+                                <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="respondSwapRequest({{ r.id }}, 'cancel')">Cancel</button>
+                                {% endif %}
+
+                            {% elif r.status == 'ACCEPTED' %}
+                                {% if is_mentor %}
+                                <button type="button" class="btn btn-sm btn-primary py-0 px-2 js-open-swap-session" data-swap-id="{{ r.id }}" data-skill-name="{{ r.learn_skill }}">
+                                    <i class="bi bi-calendar-check me-1"></i>Confirm Teaching Session
+                                </button>
+                                {% else %}
+                                <span class="text-muted me-1">Awaiting mentor session confirmation</span>
+                                <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="respondSwapRequest({{ r.id }}, 'cancel')">Cancel</button>
+                                {% endif %}
+
+                            {% elif r.status == 'IN_PROGRESS' %}
+                                {% if is_mentor %}
+                                <button class="btn btn-sm btn-warning text-dark py-0 px-2" onclick="unlockSwapAssessment({{ r.id }})">
+                                    <i class="bi bi-unlock-fill me-1"></i>Unlock Learner MCQ
+                                </button>
+                                {% else %}
+                                <span class="text-primary">Session confirmed &bull; waiting for mentor to unlock MCQ</span>
+                                {% endif %}
+
+                            {% elif r.status == 'ASSESSMENT_PENDING' %}
+                                {% if is_learner %}
+                                <button type="button" class="btn btn-sm btn-primary py-0 px-2 js-start-swap-assessment" data-swap-id="{{ r.id }}" data-skill-name="{{ r.learn_skill }}">
+                                    <i class="bi bi-pencil-square me-1"></i>Take {{ r.learn_skill }} MCQ
+                                </button>
+                                {% else %}
+                                <span class="text-warning-emphasis">Waiting for learner to complete MCQ</span>
+                                {% endif %}
+
+                            {% elif r.status == 'ASSESSMENT_SUBMITTED' %}
+                                {% if r.assessment_status == 'PASSED' %}
+                                    {% if is_mentor %}
+                                    <button class="btn btn-sm btn-success py-0 px-2" onclick="approveSwapCompletion({{ r.id }})">
+                                        <i class="bi bi-patch-check-fill me-1"></i>Approve Completion ({{ r.latest_score }}%)
+                                    </button>
+                                    {% else %}
+                                    <span class="text-success fw-semibold">Passed ({{ r.latest_score }}%) &bull; Awaiting mentor approval</span>
+                                    {% endif %}
+                                {% else %}
+                                    {% if is_learner and r.assessment_attempts_count < r.max_retests %}
+                                    <button class="btn btn-sm btn-outline-warning py-0 px-2" onclick="unlockSwapAssessment({{ r.id }})">
+                                        <i class="bi bi-arrow-repeat me-1"></i>Request Retest ({{ r.assessment_attempts_count }}/{{ r.max_retests }})
+                                    </button>
+                                    {% else %}
+                                    <span class="text-danger">Failed ({{ r.latest_score }}%) &bull; Approval blocked</span>
+                                    {% endif %}
+                                {% endif %}
+
+                            {% elif r.status == 'COMPLETED' %}
+                                <span class="text-success fw-semibold"><i class="bi bi-award-fill me-1"></i>Mentor-Verified</span>
+                            {% else %}
+                                <span class="text-muted">{{ r.status }}</span>
+                            {% endif %}
+
+                            <button class="btn btn-sm btn-light border py-0 px-2" onclick="openSwapHistoryModal({{ r.id }})" title="View Status Audit Log">
+                                <i class="bi bi-clock-history"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}
@@ -206,8 +314,57 @@
     </div>
     {% else %}
     <div class="text-center py-4 text-muted small">
-        No active skill swap requests. Select a peer above and click "Request Skill Swap" to start an exchange!
+        No active skill swap requests. Select a peer mentor above and click "Request Skill Learning Session" to start an exchange!
     </div>
     {% endif %}
+</div>
+
+<!-- Teaching Session Confirmation Modal -->
+<div class="modal fade" id="swapSessionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 18px;">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-calendar-check text-primary me-2"></i>Record & Confirm Teaching Session</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="sessionSwapId">
+                <p class="small text-muted mb-3">Confirm that the peer teaching session for <strong id="sessionSkillLabel" class="text-primary"></strong> has taken place.</p>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Session Date</label>
+                        <input type="date" id="sessionDateInput" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Session Time</label>
+                        <input type="time" id="sessionTimeInput" class="form-control" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Topics Covered & Teaching Summary</label>
+                    <textarea id="sessionNotesInput" class="form-control" rows="3" placeholder="e.g., Covered core syntax, practical examples, and Q&A exercises..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitSwapSessionConfirmation()">Confirm Session (IN_PROGRESS)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Swap Lifecycle Audit Trail Modal -->
+<div class="modal fade" id="swapHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow" style="border-radius: 18px;">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-clock-history text-primary me-2"></i>Skill Swap Audit History</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="swapHistoryBody">
+                <div class="text-center py-4"><div class="spinner-border text-primary"></div></div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}

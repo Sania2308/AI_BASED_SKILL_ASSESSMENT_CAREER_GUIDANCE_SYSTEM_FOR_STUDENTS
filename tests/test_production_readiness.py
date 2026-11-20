@@ -40,6 +40,10 @@ class ProductionReadinessTestCase(unittest.TestCase):
             "year": year
         }, follow_redirects=True)
         self.assertEqual(res.status_code, 200)
+        from app.services.email_service import get_test_outbox
+        outbox = get_test_outbox()
+        if outbox:
+            self.client.post("/verify-otp", data={"email": email, "otp": outbox[-1]["otp"]}, follow_redirects=True)
 
     def login_user(self, email, password):
         self.client.get("/logout", follow_redirects=True)

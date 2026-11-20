@@ -62,12 +62,17 @@
                     {{ step['step_id'] }}
                 </div>
                 <div>
-                    <div class="d-flex align-items-center gap-2 mb-1">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <strong class="fs-6">{{ step['title'] }}</strong>
                         <span class="badge bg-light text-muted border small">{{ step['category'] }}</span>
-                        <span class="badge {{ 'bg-success' if step['status'] == 'Completed' else ('bg-warning text-dark' if step['status'] == 'In Progress' else 'bg-secondary') }}" id="stepBadge_{{ step['step_id'] }}">
-                            {{ step['status'] }}
+                        <span class="badge {{ 'bg-success' if step['learning_status'] == 'Learning Completed' else ('bg-warning text-dark' if step['learning_status'] == 'In Progress' else 'bg-secondary') }}" id="stepBadge_{{ step['step_id'] }}">
+                            Learning: {{ step['learning_status'] }}
                         </span>
+                        {% if step['assessment_status'] %}
+                        <span class="badge {{ 'bg-success-subtle text-success border border-success-subtle' if step['proficiency_status'] in ('Verified', 'Mentor-Verified') else ('bg-warning-subtle text-warning-emphasis border border-warning-subtle' if step['assessment_status'] in ('Assessment Pending', 'Needs Improvement') else 'bg-light text-muted border') }}">
+                            Assessment: {{ step['assessment_status'] }} &bull; {{ step['proficiency_status'] }}
+                        </span>
+                        {% endif %}
                     </div>
                     <p class="text-muted small mb-0">{{ step['description'] }}</p>
                 </div>
@@ -75,14 +80,14 @@
 
             <!-- Status Dropdown / Action Buttons -->
             <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-sm btn-outline-secondary {{ 'active' if step['status'] == 'Not Started' else '' }}" onclick="updateRoadmapMilestone('{{ target_career }}', {{ step['step_id'] }}, 'Not Started')">
+                <button class="btn btn-sm btn-outline-secondary {{ 'active' if step['learning_status'] == 'Not Started' else '' }}" onclick="updateRoadmapMilestone('{{ target_career }}', {{ step['step_id'] }}, 'Not Started')">
                     Not Started
                 </button>
-                <button class="btn btn-sm btn-outline-warning {{ 'active' if step['status'] == 'In Progress' else '' }}" onclick="updateRoadmapMilestone('{{ target_career }}', {{ step['step_id'] }}, 'In Progress')">
+                <button class="btn btn-sm btn-outline-warning {{ 'active' if step['learning_status'] == 'In Progress' else '' }}" onclick="updateRoadmapMilestone('{{ target_career }}', {{ step['step_id'] }}, 'In Progress')">
                     In Progress
                 </button>
-                <button class="btn btn-sm btn-success {{ 'active' if step['status'] == 'Completed' else '' }}" onclick="updateRoadmapMilestone('{{ target_career }}', {{ step['step_id'] }}, 'Completed')">
-                    <i class="bi bi-check-lg me-1"></i> Completed
+                <button class="btn btn-sm btn-success {{ 'active' if step['learning_status'] == 'Learning Completed' else '' }}" onclick="updateRoadmapMilestone('{{ target_career }}', {{ step['step_id'] }}, 'Learning Completed')">
+                    <i class="bi bi-check-lg me-1"></i> Learning Completed
                 </button>
             </div>
         </div>

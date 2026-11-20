@@ -140,14 +140,22 @@
                     </p>
                 </div>
 
+                {% if success_msg %}
+                <div class="alert alert-success d-flex align-items-center py-2 px-3 mb-3 small" role="alert" style="border-radius: 10px;">
+                    <i class="bi bi-check-circle-fill me-2 flex-shrink-0"></i>
+                    <div>{{ success_msg }}</div>
+                </div>
+                {% endif %}
+
                 {% if error %}
                 <div class="alert alert-danger d-flex align-items-center py-2 px-3 mb-3 small" role="alert" style="border-radius: 10px;">
                     <i class="bi bi-exclamation-triangle-fill me-2 flex-shrink-0"></i>
-                    <div>{{ error }}</div>
+                    <div>{{ error|safe }}</div>
                 </div>
                 {% endif %}
 
                 <form method="post" action="{{ url_for('auth.login') if mode == 'login' else url_for('auth.signup') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     {% if mode == 'signup' %}
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-muted">Full Name</label>
@@ -162,8 +170,11 @@
                         <label class="form-label small fw-bold text-muted">Email Address</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
-                            <input type="email" name="email" class="form-control border-start-0 bg-light" placeholder="student@university.edu" required value="{{ request.form.get('email', '') }}">
+                            <input type="email" name="email" class="form-control border-start-0 bg-light" placeholder="e.g. name@gmail.com or student@college.edu" required value="{{ pending_email or request.form.get('email', '') }}">
                         </div>
+                        {% if mode == 'signup' %}
+                        <div class="form-text small text-muted">Personal (Gmail, Outlook, Yahoo) or college email accepted. 6-digit OTP verification required.</div>
+                        {% endif %}
                     </div>
 
                     {% if mode == 'signup' %}
@@ -210,11 +221,9 @@
                     {% endif %}
                 </div>
 
-                <!-- Demo quick-access credentials note for viva testing -->
                 <div class="mt-4 p-3 bg-light rounded-3 text-center small text-muted border">
-                    <div><strong>Academic Demo Credentials:</strong></div>
-                    <div>Student: <code>san@gmail.com</code> | Pass: <code>san123</code></div>
-                    <div>Admin: <code>admin@skillguide.edu</code> | Pass: <code>admin123</code></div>
+                    <i class="bi bi-shield-lock me-1 text-primary"></i>
+                    Protected with salted password hashing, secure sessions, and CSRF verification.
                 </div>
             </div>
         </div>

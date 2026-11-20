@@ -37,6 +37,12 @@ class NewUserAndProgressiveCareerTestCase(unittest.TestCase):
         }, follow_redirects=True)
         self.assertEqual(res_signup.status_code, 200)
 
+        # Verify OTP and log in to activate account
+        from app.services.email_service import get_test_outbox
+        otp = get_test_outbox()[-1]["otp"]
+        self.client.post("/verify-otp", data={"email": "brandnew@university.edu", "otp": otp}, follow_redirects=True)
+        self.client.post("/login", data={"email": "brandnew@university.edu", "password": "password123"}, follow_redirects=True)
+
         # Direct database verification: New user starts with 0 skill points
         conn = get_direct_db(self.db_path)
         user = conn.execute("SELECT * FROM users WHERE email = 'brandnew@university.edu'").fetchone()

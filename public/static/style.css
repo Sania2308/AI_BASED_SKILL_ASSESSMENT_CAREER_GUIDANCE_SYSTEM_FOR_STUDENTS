@@ -1052,6 +1052,78 @@ a:hover {
   }
 }
 
+/* Visual Reasoning Flowchart Diagram (Report Dossier) */
+.reasoning-flow-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.reasoning-node {
+  width: 100%;
+  border-radius: 12px;
+  padding: 0.9rem 1.15rem;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.reasoning-node-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.reasoning-node-body {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.reasoning-node.primary-node {
+  border-color: rgba(79, 70, 229, 0.35);
+  background: var(--primary-light);
+}
+.reasoning-node.primary-node .reasoning-node-title { color: var(--primary); }
+
+.reasoning-node.success-node {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: var(--success-light);
+}
+.reasoning-node.success-node .reasoning-node-title { color: var(--success); }
+
+.reasoning-node.warning-node {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: var(--warning-light);
+}
+.reasoning-node.warning-node .reasoning-node-title { color: #b45309; }
+
+.reasoning-node.info-node {
+  border-color: rgba(59, 130, 246, 0.35);
+  background: var(--info-light);
+}
+.reasoning-node.info-node .reasoning-node-title { color: var(--info); }
+
+.reasoning-node.highlight-node {
+  border: 2px solid var(--primary);
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.08) 0%, rgba(124, 58, 237, 0.08) 100%);
+}
+.reasoning-node.highlight-node .reasoning-node-title { color: var(--secondary); }
+
+.reasoning-arrow {
+  color: var(--primary);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.mcq-option-label span {
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
 /* Print Styles for PDF Report */
 @media print {
   .sidebar, .top-header, .btn-primary-gradient, .btn-secondary-outline, .header-search-bar, .toast-shelf {

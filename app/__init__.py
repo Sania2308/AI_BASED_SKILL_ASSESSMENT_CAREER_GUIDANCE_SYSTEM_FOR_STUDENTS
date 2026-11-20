@@ -1,7 +1,12 @@
 import os
-from flask import Flask, session, g, redirect, url_for, render_template
+from flask import Flask, session, g, redirect, url_for, render_template, request, jsonify
 from app.config import Config
 from app.db import close_db, init_db, get_db
+from app.services.security import (
+    get_or_create_csrf_token,
+    validate_csrf_request,
+    apply_security_headers,
+)
 
 def create_app(test_config=None):
     app = Flask(
@@ -31,6 +36,19 @@ def create_app(test_config=None):
     # Teardown database connection
     app.teardown_appcontext(close_db)
 
+    # CSRF enforcement on state-changing requests
+    @app.before_request
+    def enforce_csrf_protection():
+        if not validate_csrf_request():
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Invalid or missing CSRF token. Please refresh the page and try again."}), 403
+            return render_template("403.html"), 403
+
+    # Security response headers
+    @app.after_request
+    def add_security_headers(response):
+        return apply_security_headers(response)
+
     # Global context processor for templates
     @app.context_processor
     def inject_user_context():
@@ -42,7 +60,10 @@ def create_app(test_config=None):
                 user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
             except Exception:
                 user = None
-        return {"current_user": user}
+        return {
+            "current_user": user,
+            "csrf_token": get_or_create_csrf_token(),
+        }
 
     # Root route
     @app.route("/")
@@ -55,16 +76,27 @@ def create_app(test_config=None):
     @app.route("/health")
     def health():
         db_status = "connected"
+        error_hint = None
         try:
             db = get_db()
             db.execute("SELECT 1")
-        except Exception:
+        except Exception as e:
             db_status = "unavailable"
+            err_msg = str(e)
+            app.logger.error("Health check database failure: %s", err_msg)
+            if "DATABASE_URL" in err_msg:
+                error_hint = "DATABASE_URL is missing or unconfigured in environment variables."
+            else:
+                error_hint = "Database connection failed. Please check network or credentials."
+
         status_code = 200 if db_status == "connected" else 503
-        return {
+        payload = {
             "status": "ok" if db_status == "connected" else "degraded",
             "database": db_status
-        }, status_code
+        }
+        if error_hint:
+            payload["hint"] = error_hint
+        return payload, status_code
 
     # Register Blueprints
     from app.routes.auth import auth_bp
@@ -98,19 +130,33 @@ def create_app(test_config=None):
     # Error handlers
     @app.errorhandler(403)
     def forbidden(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Forbidden"}), 403
         return render_template("403.html"), 403
+
+    @app.errorhandler(413)
+    def request_entity_too_large(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Uploaded file exceeds the 5 MB limit."}), 413
+        return render_template("500.html", error="Uploaded file exceeds the maximum allowed size of 5 MB."), 413
 
     @app.errorhandler(404)
     def page_not_found(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Resource not found."}), 404
         return render_template("404.html"), 404
 
     @app.errorhandler(500)
     def server_error(e):
         app.logger.error("Internal Server Error: %s", str(e), exc_info=True)
-        if app.config.get("IS_PRODUCTION"):
+        is_prod = app.config.get("IS_PRODUCTION", False)
+        err_msg = str(e)
+        if "DATABASE_URL" in err_msg:
+            user_error = "Database Configuration Required: DATABASE_URL is not set. Please add DATABASE_URL in Vercel → Project → Settings → Environment Variables."
+        elif is_prod:
             user_error = "An internal error occurred. Please try again later."
         else:
-            user_error = str(e)
+            user_error = err_msg
         return render_template("500.html", error=user_error), 500
 
     return app

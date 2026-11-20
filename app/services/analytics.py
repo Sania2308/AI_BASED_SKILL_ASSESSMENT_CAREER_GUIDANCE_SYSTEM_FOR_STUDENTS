@@ -95,7 +95,7 @@ def get_admin_dashboard_metrics(db_conn):
 
     # Recent student activity feed (privacy safe: only name, action, time)
     cur.execute("""
-        SELECT u.name, 'Verified ' || s.skill || ' (' || s.level || ' - ' || s.score || '%)' as activity, s.taken_at as time
+        SELECT u.name, 'Verified ' || s.skill || ' (' || s.level || ' - ' || CAST(s.score AS TEXT) || '%)' as activity, s.taken_at as time
         FROM skill_assessments s
         JOIN users u ON s.user_id = u.id
         ORDER BY s.taken_at DESC LIMIT 6

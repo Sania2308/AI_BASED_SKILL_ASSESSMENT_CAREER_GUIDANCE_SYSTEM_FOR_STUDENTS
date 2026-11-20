@@ -79,10 +79,10 @@ def check_and_unlock_achievements(db_conn, user_id):
     cur.execute("SELECT COUNT(*) FROM career_preferences WHERE user_id = ?", (user_id,))
     has_career_goal = cur.fetchone()[0] > 0
 
-    cur.execute("SELECT COUNT(*) FROM roadmap_progress WHERE user_id = ? AND status = 'Completed'", (user_id,))
+    cur.execute("SELECT COUNT(*) FROM roadmap_progress WHERE user_id = ? AND status IN ('Completed', 'Learning Completed')", (user_id,))
     completed_steps = cur.fetchone()[0]
 
-    cur.execute("SELECT COUNT(*) FROM skill_swap_requests WHERE (sender_id = ? OR receiver_id = ?) AND status = 'Completed'", (user_id, user_id))
+    cur.execute("SELECT COUNT(*) FROM skill_swap_requests WHERE (sender_id = ? OR receiver_id = ?) AND UPPER(status) = 'COMPLETED'", (user_id, user_id))
     completed_swaps = cur.fetchone()[0]
 
     cur.execute("SELECT COUNT(*) FROM verification_records WHERE user_id = ?", (user_id,))

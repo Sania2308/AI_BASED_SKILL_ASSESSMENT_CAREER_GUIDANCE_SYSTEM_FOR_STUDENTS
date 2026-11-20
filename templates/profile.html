@@ -26,9 +26,19 @@
             </div>
             <h3 class="fw-bold mb-1">{{ user['name'] }}</h3>
             <p class="text-muted small mb-2">{{ user['email'] }}</p>
-            <div class="badge bg-primary-subtle text-primary border border-primary-subtle mb-3">
+            <div class="badge bg-primary-subtle text-primary border border-primary-subtle mb-2">
                 {{ user['course'] }} &bull; {{ user['year'] }}
             </div>
+
+            {% if user['institution'] %}
+            <div class="small text-muted mb-3">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ user['institution'] }}{% if user['city'] %} ({{ user['city'] }}){% endif %}
+            </div>
+            {% elif user['city'] %}
+            <div class="small text-muted mb-3">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ user['city'] }}
+            </div>
+            {% endif %}
 
             {% if user['bio'] %}
             <p class="text-muted small p-2 bg-light rounded-3 mb-3 fst-italic">"{{ user['bio'] }}"</p>
@@ -84,6 +94,7 @@
             </div>
 
             <form method="post" action="{{ url_for('profile.profile_view') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-muted">Full Name</label>
@@ -104,6 +115,40 @@
                         <label class="form-label small fw-bold text-muted">Year / Semester</label>
                         <input type="text" name="year" class="form-control" value="{{ user['year'] }}">
                     </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-muted">College / Academic Institution</label>
+                        <input type="text" name="institution" class="form-control" value="{{ user['institution'] or '' }}" placeholder="e.g. RV College of Engineering" list="instList">
+                        <datalist id="instList">
+                            {% for inst in institutions_catalog %}
+                            <option value="{{ inst.name }}">{{ inst.name }} ({{ inst.city }})</option>
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-muted">City</label>
+                        <input type="text" name="city" class="form-control" value="{{ user['city'] or '' }}" placeholder="e.g. Bengaluru" list="cityList">
+                        <datalist id="cityList">
+                            {% for c in all_cities %}
+                            <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-muted">State</label>
+                        <input type="text" name="state" class="form-control" value="{{ user['state'] or '' }}" placeholder="e.g. Karnataka">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">GIS Map Visibility / Privacy Mode</label>
+                    <select name="location_share_mode" class="form-select">
+                        <option value="institution" {{ 'selected' if user['location_share_mode'] == 'institution' else '' }}>Campus Level (Marker placed at your verified college campus - Recommended)</option>
+                        <option value="city" {{ 'selected' if user['location_share_mode'] == 'city' else '' }}>City Level (Marker placed at city centroid)</option>
+                        <option value="none" {{ 'selected' if user['location_share_mode'] == 'none' else '' }}>Private (Do not show my marker on the public GIS map)</option>
+                    </select>
                 </div>
 
                 <div class="mb-3">

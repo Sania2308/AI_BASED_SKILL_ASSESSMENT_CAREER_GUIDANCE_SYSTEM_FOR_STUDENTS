@@ -192,4 +192,210 @@
         </div>
     </div>
 </div>
+
+<!-- DYNAMIC TECHNICAL SKILLS & QUESTION BANK MANAGER -->
+<div class="sg-card mt-4" id="adminQuestionBankSection">
+    <div class="sg-card-header">
+        <div>
+            <h4 class="sg-card-title"><i class="bi bi-database-fill-gear text-primary"></i> Dynamic Technical Skills & MCQ Question Bank Manager</h4>
+            <p class="text-muted small mb-0">Add new technical skills, toggle availability, and author or edit MCQ questions dynamically without modifying source code.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-primary" onclick="openAdminSkillModal()">
+                <i class="bi bi-plus-circle me-1"></i> Add Technical Skill
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="openAdminQuestionModal()">
+                <i class="bi bi-plus-square me-1"></i> Add MCQ Question
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive mb-4">
+        <table class="table table-hover align-middle small mb-0" id="adminSkillsTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Skill Name</th>
+                    <th>Slug</th>
+                    <th>Category</th>
+                    <th>Pass %</th>
+                    <th>Active / Total Qs</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sk in technical_skills %}
+                <tr>
+                    <td><strong>{{ sk.name }}</strong></td>
+                    <td><code>{{ sk.slug }}</code></td>
+                    <td>{{ sk.category }}</td>
+                    <td>{{ sk.passing_score }}%</td>
+                    <td>
+                        <span class="badge {{ 'bg-success-subtle text-success border border-success-subtle' if sk.active_questions >= 10 else 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' }}">
+                            {{ sk.active_questions }} / {{ sk.total_questions }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if sk.is_active else 'bg-secondary' }}">
+                            {{ 'Active' if sk.is_active else 'Inactive' }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 js-admin-load-questions" data-skill-id="{{ sk.id }}" data-skill-name="{{ sk.name }}">
+                                <i class="bi bi-list-check me-1"></i>Questions
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light border py-0 px-2 js-admin-edit-skill" data-skill-id="{{ sk.id }}" data-skill-name="{{ sk.name }}" data-skill-category="{{ sk.category }}" data-skill-passing="{{ sk.passing_score }}" data-skill-desc="{{ sk.description or '' }}" title="Edit Skill">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="toggleAdminSkill({{ sk.id }})">
+                                {{ 'Deactivate' if sk.is_active else 'Activate' }}
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Question Bank Viewer Panel -->
+    <div id="adminQuestionsPanel" class="border rounded-3 p-3 bg-light d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="fw-bold mb-0" id="adminQuestionsTitle">Questions</h5>
+                <span class="text-muted small">Correct answers are visible only inside the authenticated Admin Portal.</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="adminAddQForSkillBtn" onclick="openAdminQuestionModal(currentAdminSkillId)">
+                <i class="bi bi-plus-lg me-1"></i> Add Question to Skill
+            </button>
+        </div>
+        <div id="adminQuestionsList"></div>
+    </div>
+</div>
+
+<!-- Admin Add/Edit Technical Skill Modal -->
+<div class="modal fade" id="adminSkillModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 18px;">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="adminSkillModalTitle">Add Technical Skill</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="adminSkillIdInput">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Skill Name</label>
+                    <input type="text" id="adminSkillNameInput" class="form-control" placeholder="e.g. TypeScript, Rust, Kubernetes" required>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-7">
+                        <label class="form-label small fw-bold">Category</label>
+                        <select id="adminSkillCategoryInput" class="form-select">
+                            <option value="Programming">Programming</option>
+                            <option value="Web Development">Web Development</option>
+                            <option value="Databases">Databases</option>
+                            <option value="Analytics & AI">Analytics & AI</option>
+                            <option value="Cloud & DevOps">Cloud & DevOps</option>
+                            <option value="Cybersecurity">Cybersecurity</option>
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small fw-bold">Passing Score (%)</label>
+                        <input type="number" id="adminSkillPassInput" class="form-control" value="60" min="10" max="100">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Description</label>
+                    <textarea id="adminSkillDescInput" class="form-control" rows="2" placeholder="Brief summary of topics tested..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveAdminSkill()">Save Skill</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Add/Edit MCQ Question Modal -->
+<div class="modal fade" id="adminQuestionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow" style="border-radius: 18px;">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="adminQuestionModalTitle">Add MCQ Question</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="adminQIdInput">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold">Technical Skill</label>
+                        <select id="adminQSkillInput" class="form-select">
+                            {% for sk in technical_skills %}
+                            <option value="{{ sk.id }}">{{ sk.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Topic</label>
+                        <input type="text" id="adminQTopicInput" class="form-control" placeholder="e.g. Pointers, Joins, Hooks" value="General">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">Difficulty</label>
+                        <select id="adminQDiffInput" class="form-select">
+                            <option value="Easy">Easy</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Question Text</label>
+                    <textarea id="adminQTextInput" class="form-control" rows="2" required></textarea>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Option A</label>
+                        <input type="text" id="adminQOptA" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Option B</label>
+                        <input type="text" id="adminQOptB" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Option C</label>
+                        <input type="text" id="adminQOptC" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Option D</label>
+                        <input type="text" id="adminQOptD" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Correct Answer</label>
+                        <select id="adminQCorrect" class="form-select">
+                            <option value="A">Option A</option>
+                            <option value="B">Option B</option>
+                            <option value="C">Option C</option>
+                            <option value="D">Option D</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-bold">Explanation (shown after submission)</label>
+                        <input type="text" id="adminQExpl" class="form-control" placeholder="Why is this option correct?">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveAdminQuestion()">Save Question</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

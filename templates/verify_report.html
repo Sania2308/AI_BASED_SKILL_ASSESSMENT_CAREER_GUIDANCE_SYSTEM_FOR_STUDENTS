@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Verify Assessment Report{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h1 class="page-title">Career Report Authenticity Verification</h1>
+        <p class="page-subtitle">Public privacy-safe validation of server-signed SkillGuide assessment reports</p>
+    </div>
+</div>
+
+<div class="sg-card p-4" style="max-width: 780px; margin: 0 auto;">
+    {% if record %}
+    <div class="text-center mb-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success mb-3" style="width: 64px; height: 64px; font-size: 2rem;">
+            <i class="bi bi-patch-check-fill"></i>
+        </div>
+        <h3 class="fw-bold text-success mb-1">Authentic SkillGuide Assessment Report</h3>
+        <p class="text-muted small mb-0">Verified against server-side cryptographic dossier records. Private student contact details are intentionally omitted.</p>
+    </div>
+
+    <div class="row g-3 p-3 bg-light rounded-3 mb-4 small">
+        <div class="col-sm-6">
+            <span class="text-muted d-block text-uppercase fw-bold">Report Verification ID</span>
+            <code>{{ record['report_id'] }}</code>
+        </div>
+        <div class="col-sm-6">
+            <span class="text-muted d-block text-uppercase fw-bold">Issued Timestamp</span>
+            <strong>{{ record['created_at'].replace('T', ' ') }}</strong>
+        </div>
+        <div class="col-sm-6">
+            <span class="text-muted d-block text-uppercase fw-bold">Student</span>
+            <strong>{{ record['student_name'] }}</strong> ({{ record['course'] }} &bull; {{ record['year'] }})
+        </div>
+        <div class="col-sm-6">
+            <span class="text-muted d-block text-uppercase fw-bold">5-Domain Objective Score</span>
+            <strong>{{ (record['overall_score']|string + '%') if record['overall_score'] is not none else 'Not Assessed' }}</strong>
+        </div>
+        <div class="col-sm-6">
+            <span class="text-muted d-block text-uppercase fw-bold">Recommended Career Pathway</span>
+            <strong class="text-primary">{{ record['top_career'] or 'Not Assessed' }}</strong>
+        </div>
+        <div class="col-sm-6">
+            <span class="text-muted d-block text-uppercase fw-bold">Verified Technical Skills</span>
+            <strong>{{ record['verified_skills_count'] }}</strong>
+        </div>
+    </div>
+
+    {% if record['verified_skills'] %}
+    <div class="mb-4">
+        <h6 class="small fw-bold text-muted text-uppercase mb-2">Verified Technical Skills Included in Report:</h6>
+        <div class="d-flex flex-wrap gap-2">
+            {% for vs in record['verified_skills'] %}
+            <span class="badge bg-success px-3 py-2">
+                <i class="bi bi-shield-check me-1"></i>{{ vs.skill }} &bull; {{ vs.level }} ({{ vs.score }}%)
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="p-3 bg-light border rounded-3 small">
+        <strong>SHA-256 Verification Hash:</strong>
+        <code class="d-block mt-1" style="word-break: break-all;">{{ record['verification_hash'] }}</code>
+    </div>
+    {% else %}
+    <div class="text-center py-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger mb-3" style="width: 64px; height: 64px; font-size: 2rem;">
+            <i class="bi bi-x-circle-fill"></i>
+        </div>
+        <h4 class="fw-bold text-danger mb-1">Report Record Not Found</h4>
+        <p class="text-muted small mb-0">No authentic SkillGuide report matches Verification ID: <code>{{ report_id }}</code>.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

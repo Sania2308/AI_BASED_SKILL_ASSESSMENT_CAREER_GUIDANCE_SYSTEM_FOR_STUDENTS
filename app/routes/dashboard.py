@@ -38,16 +38,33 @@ def dashboard_view():
             "correct": 0, "total": 10
         }
 
-    # Extracted skills
-    cur = db.execute("SELECT skill, category FROM extracted_skills WHERE user_id = ? ORDER BY skill", (user_id,))
+    # Extracted skills with explicit source/verification classification
+    cur = db.execute("SELECT skill, category, source, verification_status FROM extracted_skills WHERE user_id = ? ORDER BY skill", (user_id,))
     extracted_rows = cur.fetchall()
     extracted_skills = [r["skill"] for r in extracted_rows]
+    extracted_meta = {r["skill"].lower(): dict(r) for r in extracted_rows}
 
     # Verified technical skills
-    cur = db.execute("SELECT skill, level, score, verification_hash FROM skill_assessments WHERE user_id = ? ORDER BY skill", (user_id,))
+    cur = db.execute("SELECT skill, level, score, verification_hash, verification_source FROM skill_assessments WHERE user_id = ? ORDER BY skill", (user_id,))
     verified_rows = cur.fetchall()
-    verified_skills = [dict(r) for r in verified_rows]
+    verified_skills = [dict(r) for r in verified_rows if r["score"] >= 60]
     verified_map = {r["skill"]: dict(r) for r in verified_rows}
+    verified_lower = {r["skill"].lower(): dict(r) for r in verified_rows}
+
+    classified_skills = []
+    for r in extracted_rows:
+        rd = dict(r)
+        v = verified_lower.get(rd["skill"].lower())
+        if v and v.get("score", 0) >= 60:
+            label = "Mentor-Verified" if v.get("verification_source") == "mentor_verified" else "Assessment-Verified"
+            badge = "success"
+        elif rd.get("source") == "file_upload":
+            label = "Resume-Extracted"
+            badge = "info"
+        else:
+            label = "Self-Reported"
+            badge = "warning"
+        classified_skills.append({"skill": rd["skill"], "label": label, "badge": badge})
 
     # Preferred career
     cur = db.execute("SELECT preferred_career FROM career_preferences WHERE user_id = ?", (user_id,))
@@ -59,7 +76,7 @@ def dashboard_view():
     has_evidence = bool(extracted_skills or has_assessment or verified_skills)
 
     # Calculate career recommendations (empty if no evidence)
-    career_matches = calculate_career_matches(extracted_skills, verified_map, assessment, preferred_career) if has_evidence else []
+    career_matches = calculate_career_matches(extracted_skills, verified_map, assessment, preferred_career, extracted_meta=extracted_meta) if has_evidence else []
     top_career = career_matches[0] if career_matches else None
 
     # Count of assessments completed
@@ -73,7 +90,7 @@ def dashboard_view():
     if target_role:
         cur = db.execute("""
             SELECT COUNT(*) as total,
-                   SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END) as done
+                   SUM(CASE WHEN status IN ('Completed', 'Learning Completed') THEN 1 ELSE 0 END) as done
             FROM roadmap_progress
             WHERE user_id = ? AND career_name = ?
         """, (user_id, target_role))
@@ -124,6 +141,7 @@ def dashboard_view():
         user=user,
         assessment=assessment,
         extracted_skills=extracted_skills,
+        classified_skills=classified_skills,
         verified_skills=verified_skills,
         top_career=top_career,
         career_matches=career_matches[:4],

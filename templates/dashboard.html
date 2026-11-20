@@ -232,7 +232,10 @@
                 <div class="d-flex flex-wrap gap-2">
                     {% for v in verified_skills %}
                     <div class="d-inline-flex align-items-center gap-2 p-2 bg-light border rounded-3">
-                        <span class="badge bg-primary text-white"><i class="bi bi-patch-check-fill me-1"></i>{{ v.skill }}</span>
+                        <span class="badge bg-success text-white">
+                            <i class="bi bi-patch-check-fill me-1"></i>{{ v.skill }}
+                            ({{ 'Mentor-Verified' if v.get('verification_source') == 'mentor_verified' else 'Assessment-Verified' }})
+                        </span>
                         <span class="badge-level {{ v.level|lower }}">{{ v.level }} &bull; {{ v.score }}%</span>
                     </div>
                     {% else %}
@@ -241,12 +244,14 @@
                 </div>
             </div>
 
-            <!-- Detected Skills -->
+            <!-- Detected Skills with Explicit Verification Classification -->
             <div class="mb-4">
-                <h6 class="small fw-bold text-muted text-uppercase mb-2">All Detected Skills from Resume</h6>
+                <h6 class="small fw-bold text-muted text-uppercase mb-2">All Claimed & Classified Skills</h6>
                 <div class="skill-tags-flex">
-                    {% for s in extracted_skills %}
-                    <span class="skill-tag claimed">{{ s }}</span>
+                    {% for item in classified_skills %}
+                    <span class="badge rounded-pill px-3 py-2 border {{ 'bg-success text-white border-success' if item.badge == 'success' else ('bg-info-subtle text-info-emphasis border-info-subtle' if item.badge == 'info' else 'bg-warning-subtle text-warning-emphasis border-warning-subtle') }}">
+                        {{ item.skill }} &bull; <span class="fw-normal">{{ item.label }}</span>
+                    </span>
                     {% else %}
                     <span class="text-muted small">No skills parsed yet. Upload your resume in the Assessment tab.</span>
                     {% endfor %}

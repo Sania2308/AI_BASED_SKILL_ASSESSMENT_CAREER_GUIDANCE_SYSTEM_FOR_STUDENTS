@@ -5,36 +5,40 @@
 <div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
     <div>
         <h1 class="page-title mb-1">Career Assessment & Readiness Dossier</h1>
-        <p class="page-subtitle mb-0">Official academic evaluation report for portfolio submission and project viva</p>
+        <p class="page-subtitle mb-0">Evidence-based academic evaluation dossier generated exclusively from verified backend assessments</p>
     </div>
     <div class="d-flex gap-2">
+        <a href="{{ verify_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success">
+            <i class="bi bi-patch-check me-1"></i> Verify Authenticity
+        </a>
         <button class="btn btn-primary" onclick="window.print()">
             <i class="bi bi-printer-fill me-1"></i> Print / Save as PDF
         </button>
         <a href="{{ url_for('dashboard.dashboard_view') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            <i class="bi bi-arrow-left me-1"></i> Dashboard
         </a>
     </div>
 </div>
 
 <!-- Printable Report Dossier Card -->
-<div class="sg-card p-4 p-md-5 bg-white border" style="max-width: 960px; margin: 0 auto; box-shadow: var(--shadow-md);">
+<div class="sg-card p-4 p-md-5 bg-white border" style="max-width: 1020px; margin: 0 auto; box-shadow: var(--shadow-md);">
     <!-- Document Header -->
-    <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start border-bottom pb-4 mb-4 gap-3">
         <div>
             <div class="d-flex align-items-center gap-2 mb-2">
-                <div class="brand-icon-box" style="width: 32px; height: 32px; font-size: 1rem;">
+                <div class="brand-icon-box" style="width: 34px; height: 34px; font-size: 1rem;">
                     <i class="bi bi-mortarboard-fill"></i>
                 </div>
                 <span class="fs-4 fw-bold">SkillGuide <span class="text-primary">Intelligence</span></span>
             </div>
-            <div class="text-muted small">AI-Based Skill Assessment and Career Guidance System</div>
+            <div class="text-muted small">AI-Based Skill Assessment & Career Guidance System</div>
             <div class="text-muted small">Aligned with UN SDG 4: Quality Education</div>
         </div>
-        <div class="text-end">
-            <div class="badge bg-primary text-white mb-1">CONFIDENTIAL DOSSIER</div>
+        <div class="text-md-end">
+            <div class="badge bg-primary text-white mb-1">SERVER-VERIFIED DOSSIER</div>
             <div class="small text-muted">Generated: {{ generated_date }}</div>
-            <div class="small text-muted">Report ID: <code>SG-REP-{{ user['id'] }}-{{ assessment['taken_at'][:10] if assessment['taken_at'] != 'Not Attempted' else '0000' }}</code></div>
+            <div class="small text-muted">Verification ID: <code>{{ report_verification['report_id'] }}</code></div>
+            <div class="small text-muted">Issued At: {{ report_verification['created_at'].replace('T', ' ') }}</div>
         </div>
     </div>
 
@@ -54,155 +58,311 @@
         </div>
         <div class="col-sm-6 col-md-3">
             <span class="small text-muted d-block text-uppercase fw-bold">Target Career Goal</span>
-            <strong class="small text-primary">{{ target_career }}</strong>
+            <strong class="small text-primary">{{ target_career or 'Not Assessed' }}</strong>
         </div>
     </div>
 
-    <!-- 5-Domain Competency Matrix -->
-    <div class="mb-4">
-        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">1. Competency Assessment Scores</h5>
-        <div class="row g-3 mb-3">
-            <div class="col-md-4 text-center p-3 border rounded-3 bg-light bg-opacity-50">
-                <span class="text-muted small d-block mb-1">Overall Competency Score</span>
-                <span class="display-6 fw-bold text-primary">{{ assessment['overall'] }}%</span>
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle mt-1">Verified Tier</span>
-            </div>
-            <div class="col-md-8">
-                <div class="d-flex flex-column gap-2">
-                    <div class="d-flex justify-content-between small">
-                        <span>Technical Skills:</span>
-                        <strong>{{ assessment['technical'] }}%</strong>
-                    </div>
-                    <div class="progress-container"><div class="progress-fill" style="width: {{ assessment['technical'] }}%;"></div></div>
-
-                    <div class="d-flex justify-content-between small">
-                        <span>Problem Solving:</span>
-                        <strong>{{ assessment['problem_solving'] }}%</strong>
-                    </div>
-                    <div class="progress-container"><div class="progress-fill" style="width: {{ assessment['problem_solving'] }}%;"></div></div>
-
-                    <div class="d-flex justify-content-between small">
-                        <span>Communication:</span>
-                        <strong>{{ assessment['communication'] }}%</strong>
-                    </div>
-                    <div class="progress-container"><div class="progress-fill warning" style="width: {{ assessment['communication'] }}%;"></div></div>
-
-                    <div class="d-flex justify-content-between small">
-                        <span>Domain Knowledge:</span>
-                        <strong>{{ assessment['domain_knowledge'] }}%</strong>
-                    </div>
-                    <div class="progress-container"><div class="progress-fill" style="width: {{ assessment['domain_knowledge'] }}%;"></div></div>
-
-                    <div class="d-flex justify-content-between small">
-                        <span>Learning Ability:</span>
-                        <strong>{{ assessment['learning_ability'] }}%</strong>
-                    </div>
-                    <div class="progress-container"><div class="progress-fill success" style="width: {{ assessment['learning_ability'] }}%;"></div></div>
+    <!-- SECTION 1: 5-Domain Objective Competency Matrix & Radar Chart -->
+    <div class="mb-5">
+        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">1. Objective Five-Domain Competency Assessment</h5>
+        {% if has_competency_assessment %}
+        <div class="row g-4 align-items-center">
+            <div class="col-md-5">
+                <div class="p-3 border rounded-3 bg-light bg-opacity-50 text-center mb-3">
+                    <span class="text-muted small d-block mb-1">Overall 5-Domain MCQ Score</span>
+                    <span class="display-5 fw-bold text-primary">{{ assessment['overall'] }}%</span>
+                    <div class="small text-muted mt-1">{{ assessment['correct'] }}/{{ assessment['total'] }} Objective MCQs Correct</div>
+                </div>
+                <div style="height: 240px; position: relative;">
+                    <canvas id="reportDomainRadarChart"></canvas>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- Verified Skills & Detected Skills -->
-    <div class="mb-4">
-        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">2. Technical Credentials & Ingested Skills</h5>
-        <div class="row g-3">
-            <div class="col-md-6">
-                <strong class="small d-block mb-2">Verified Technical Tests Passed:</strong>
-                {% if verified_skills %}
-                <ul class="list-group list-group-flush small">
-                    {% for v in verified_skills %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                        <span><i class="bi bi-patch-check-fill text-success me-1"></i>{{ v.skill }}</span>
-                        <span class="badge bg-success">{{ v.level }} &bull; {{ v.score }}%</span>
-                    </li>
+            <div class="col-md-7">
+                <div class="d-flex flex-column gap-3">
+                    {% set dom_bars = [
+                        ('Technical Skills', assessment['technical'], ''),
+                        ('Problem Solving', assessment['problem_solving'], ''),
+                        ('Communication', assessment['communication'], 'warning'),
+                        ('Domain Knowledge', assessment['domain_knowledge'], ''),
+                        ('Learning Ability', assessment['learning_ability'], 'success')
+                    ] %}
+                    {% for dlabel, dval, dcls in dom_bars %}
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold">{{ dlabel }}</span>
+                            <strong>{{ dval }}%</strong>
+                        </div>
+                        <div class="progress-container"><div class="progress-fill {{ dcls }}" style="width: {{ dval }}%;"></div></div>
+                    </div>
                     {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-muted small">No verified skills recorded.</p>
-                {% endif %}
-            </div>
-
-            <div class="col-md-6">
-                <strong class="small d-block mb-2">NLP Extracted Skills from Resume:</strong>
-                <div class="skill-tags-flex">
-                    {% for s in extracted_skills %}
-                    <span class="skill-tag claimed">{{ s }}</span>
-                    {% else %}
-                    <span class="text-muted small">No resume skills recorded.</span>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Top Career Recommendations & Readiness -->
-    <div class="mb-4">
-        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">3. Career Compatibility Evaluation</h5>
-        <table class="table table-bordered small align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Career Pathway</th>
-                    <th>Match %</th>
-                    <th>Readiness Tier</th>
-                    <th>Reasoning Summary</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for c in career_matches %}
-                <tr>
-                    <td><strong>{{ c.name }}</strong></td>
-                    <td><span class="badge bg-primary">{{ c.match }}% &bull; {{ c.state_label }}</span></td>
-                    <td><span class="badge bg-{{ c.readiness_badge }}">{{ c.readiness }}</span></td>
-                    <td class="text-muted">{{ c.reason }}</td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="4" class="text-center text-muted py-3">No career recommendations evaluated yet. Complete assessments and resume analysis to generate compatibility data.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Skill Gap Analysis for Target Career -->
-    <div class="mb-4">
-        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">4. Target Role Gap Analysis{% if target_career %} ({{ target_career }}){% endif %}</h5>
-        {% if gap_data %}
-        <div class="row g-2 small">
-            <div class="col-md-4">
-                <div class="p-2 border rounded-2 bg-success-subtle">
-                    <strong class="text-success d-block mb-1">Acquired Skills:</strong>
-                    {{ gap_data['already_have']|map(attribute='skill')|list|join(', ') or 'None yet' }}
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="p-2 border rounded-2 bg-warning-subtle">
-                    <strong class="text-warning-emphasis d-block mb-1">Needs Improvement:</strong>
-                    {{ gap_data['needs_improvement']|map(attribute='skill')|list|join(', ') or 'None' }}
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="p-2 border rounded-2 bg-danger-subtle">
-                    <strong class="text-danger d-block mb-1">Missing Core Skills:</strong>
-                    {{ gap_data['missing']|map(attribute='skill')|list|join(', ') or 'All acquired' }}
                 </div>
             </div>
         </div>
         {% else %}
-        <p class="text-muted small">Target career gap analysis will be generated after completing your skill assessment.</p>
+        <div class="p-4 border rounded-3 bg-light text-center">
+            <span class="badge bg-secondary mb-2">Not Assessed</span>
+            <p class="text-muted small mb-2">You have not yet completed the objective 10-question Five-Domain Competency MCQ Assessment. No competency score is invented.</p>
+            <a href="{{ url_for('assessment.assessment_view') }}#overallAssessmentSection" class="btn btn-sm btn-primary d-print-none">Take 5-Domain Competency MCQ</a>
+        </div>
         {% endif %}
     </div>
 
-    <!-- Recommended Roadmap Progress -->
-    <div class="mb-4">
-        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">5. Recommended Learning Roadmap</h5>
+    <!-- SECTION 2: Technical Credentials & Skill Classifications -->
+    <div class="mb-5">
+        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">2. Technical Credentials & Skill Classification</h5>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="p-3 border rounded-3 h-100">
+                    <strong class="small d-block mb-2 text-success"><i class="bi bi-patch-check-fill me-1"></i>Verified Technical Credentials:</strong>
+                    {% if verified_skills %}
+                    <ul class="list-group list-group-flush small">
+                        {% for v in verified_skills %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div>
+                                <strong>{{ v.skill }}</strong>
+                                <span class="badge bg-light text-muted border ms-1">
+                                    {{ 'Mentor-Verified' if v.verification_source == 'mentor_verified' else 'Assessment-Verified' }}
+                                </span>
+                            </div>
+                            <span class="badge bg-success">{{ v.level }} &bull; {{ v.score }}%</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted small mb-0">No verified technical credentials passed yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="p-3 border rounded-3 h-100">
+                    <strong class="small d-block mb-2 text-primary"><i class="bi bi-tags-fill me-1"></i>Ingested & Claimed Skills (With Verification Status):</strong>
+                    {% if classified_claimed %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for item in classified_claimed %}
+                        <span class="badge rounded-pill px-2 py-2 border {{ 'bg-success text-white border-success' if item.badge == 'success' else ('bg-info-subtle text-info-emphasis border-info-subtle' if item.badge == 'info' else 'bg-warning-subtle text-warning-emphasis border-warning-subtle') }}">
+                            {{ item.skill }} &bull; {{ item.label }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small mb-0">No resume or self-reported skills recorded.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 3: Visual Career Compatibility & Skill Distribution Charts -->
+    <div class="mb-5">
+        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">3. Career Compatibility & Skill Distribution Analytics</h5>
+        {% if career_matches %}
+        <div class="row g-4 mb-4">
+            <!-- Chart A: Career Compatibility Horizontal Bar Chart -->
+            <div class="col-lg-7">
+                <div class="p-3 border rounded-3 h-100">
+                    <h6 class="fw-bold small text-uppercase text-muted mb-2"><i class="bi bi-bar-chart-fill text-primary me-1"></i>Career Pathway Compatibility (%)</h6>
+                    <div style="height: 260px; position: relative;">
+                        <canvas id="reportCareerBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart C: Skill Distribution Doughnut Chart -->
+            <div class="col-lg-5">
+                <div class="p-3 border rounded-3 h-100">
+                    <h6 class="fw-bold small text-uppercase text-muted mb-2"><i class="bi bi-pie-chart-fill text-primary me-1"></i>Target Role Skill Distribution{% if target_career %} ({{ target_career }}){% endif %}</h6>
+                    <div style="height: 260px; position: relative;">
+                        <canvas id="reportSkillDistChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compact Compatibility Table -->
+        <div class="table-responsive">
+            <table class="table table-bordered small align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Career Pathway</th>
+                        <th>Readiness %</th>
+                        <th>Evidence Tier</th>
+                        <th>Readiness Classification</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in career_matches %}
+                    <tr>
+                        <td><strong>{{ c.name }}</strong></td>
+                        <td style="min-width: 140px;">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress-container flex-grow-1"><div class="progress-fill" style="width: {{ c.match }}%;"></div></div>
+                                <strong>{{ c.match }}%</strong>
+                            </div>
+                        </td>
+                        <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ c.state_label }}</span></td>
+                        <td><span class="badge bg-{{ c.readiness_badge }}">{{ c.readiness }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-4 border rounded-3 bg-light text-center">
+            <span class="badge bg-secondary mb-2">Not Assessed</span>
+            <p class="text-muted small mb-0">No career compatibility scores calculated yet. Complete an assessment or upload a resume to generate real compatibility analytics.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- SECTION 4: Visual Reasoning Summary Flowchart -->
+    <div class="mb-5">
+        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">4. Visual Evidence & Reasoning Flow</h5>
+        <div class="reasoning-flow-wrapper p-3 p-md-4 border rounded-3 bg-light bg-opacity-50">
+            <!-- Node 1: Verified Assessment Results -->
+            <div class="reasoning-node primary-node">
+                <div class="reasoning-node-title"><i class="bi bi-server me-1"></i> VERIFIED ASSESSMENT RESULTS</div>
+                <div class="reasoning-node-body">{{ reasoning_diagram['verified_results_summary'] }}</div>
+            </div>
+            <div class="reasoning-arrow"><i class="bi bi-arrow-down-circle-fill"></i></div>
+
+            <!-- Node 2: Split Strengths & Skill Gaps -->
+            <div class="row g-3 w-100">
+                <div class="col-md-6">
+                    <div class="reasoning-node success-node h-100">
+                        <div class="reasoning-node-title"><i class="bi bi-check-circle-fill me-1"></i> IDENTIFIED STRENGTHS</div>
+                        <div class="reasoning-node-body">
+                            {% if reasoning_diagram['strengths'] %}
+                            {{ reasoning_diagram['strengths']|join(' • ') }}
+                            {% else %}
+                            No verified strengths recorded yet (Not Assessed).
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="reasoning-node warning-node h-100">
+                        <div class="reasoning-node-title"><i class="bi bi-exclamation-triangle-fill me-1"></i> SKILL GAPS</div>
+                        <div class="reasoning-node-body">
+                            {% if reasoning_diagram['gaps'] %}
+                            {{ reasoning_diagram['gaps']|join(' • ') }}
+                            {% else %}
+                            No unresolved core gaps identified.
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="reasoning-arrow"><i class="bi bi-arrow-down-circle-fill"></i></div>
+
+            <!-- Node 3: Career Compatibility Analysis -->
+            <div class="reasoning-node info-node">
+                <div class="reasoning-node-title"><i class="bi bi-bar-chart-steps me-1"></i> CAREER COMPATIBILITY ANALYSIS</div>
+                <div class="reasoning-node-body">{{ reasoning_diagram['compatibility_summary'] }}</div>
+            </div>
+            <div class="reasoning-arrow"><i class="bi bi-arrow-down-circle-fill"></i></div>
+
+            <!-- Node 4: Recommended Career Pathway -->
+            <div class="reasoning-node highlight-node">
+                <div class="reasoning-node-title"><i class="bi bi-compass-fill me-1"></i> RECOMMENDED CAREER PATHWAY</div>
+                <div class="fw-bold fs-5 mb-1">{{ reasoning_diagram['recommended_pathway'] }}</div>
+                <div class="reasoning-node-body">{{ reasoning_diagram['recommended_reason'] }}</div>
+            </div>
+            <div class="reasoning-arrow"><i class="bi bi-arrow-down-circle-fill"></i></div>
+
+            <!-- Node 5: Personalized Learning Roadmap -->
+            <div class="reasoning-node neutral-node">
+                <div class="reasoning-node-title"><i class="bi bi-signpost-split-fill me-1"></i> PERSONALIZED LEARNING ROADMAP (NEXT ACTIONS)</div>
+                <div class="reasoning-node-body">
+                    {% if reasoning_diagram['next_steps'] %}
+                    <ul class="mb-0 ps-3 text-start">
+                        {% for step_txt in reasoning_diagram['next_steps'] %}
+                        <li>{{ step_txt }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    All target skills verified — continue building portfolio projects.
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if reasoning_diagram['contributing_assessments'] %}
+        <div class="mt-2 small text-muted">
+            <strong>Contributing Assessments:</strong> {{ reasoning_diagram['contributing_assessments']|join(' | ') }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- SECTION 5: Unified Target Role Skill Status Matrix (Single Source of Truth) -->
+    <div class="mb-5">
+        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">
+            5. Unified Target Role Skill & Learning Status{% if target_career %} ({{ target_career }}){% endif %}
+        </h5>
+        <p class="text-muted small mb-3">
+            <strong>Consistency Policy:</strong> Completing a learning activity updates <em>Learning Status</em> only.
+            <em>Proficiency Status</em> becomes <strong>Verified</strong> exclusively after passing the server-graded technical MCQ assessment (or Mentor-Verified Skill Swap).
+        </p>
+
+        {% if gap_data and gap_data['unified_matrix'] %}
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Core Skill</th>
+                        <th>Learning Status</th>
+                        <th>Assessment Status</th>
+                        <th>Proficiency Status</th>
+                        <th>Verified Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in gap_data['unified_matrix'] %}
+                    <tr>
+                        <td><strong>{{ row.skill }}</strong></td>
+                        <td>
+                            <span class="badge {{ 'bg-info-subtle text-info-emphasis border border-info-subtle' if row.learning_status == 'Learning Completed' else ('bg-warning-subtle text-warning-emphasis border border-warning-subtle' if row.learning_status == 'In Progress' else 'bg-light text-muted border') }}">
+                                {{ row.learning_status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {{ 'bg-success' if row.assessment_status == 'Assessment Passed' else ('bg-warning text-dark' if row.assessment_status in ('Assessment Pending', 'Needs Improvement') else 'bg-secondary') }}">
+                                {{ row.assessment_status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {{ 'bg-success' if row.proficiency_status in ('Verified', 'Mentor-Verified') else 'bg-light text-danger border border-danger-subtle' }}">
+                                {{ row.proficiency_status }}
+                            </span>
+                        </td>
+                        <td>{{ (row.score|string + '%') if row.score is not none else 'Not Assessed' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted small">Complete an assessment to view your unified target role skill matrix.</p>
+        {% endif %}
+    </div>
+
+    <!-- SECTION 6: Learning Roadmap Milestones -->
+    <div class="mb-5">
+        <h5 class="fw-bold text-uppercase small text-muted mb-3 border-bottom pb-2">6. Learning Roadmap Milestones</h5>
         {% if roadmap['steps'] %}
         <ol class="small ps-3 mb-0">
             {% for st in roadmap['steps'] %}
-            <li class="mb-1">
-                <strong>{{ st.title }}</strong> &bull; <span class="badge bg-light text-muted border">{{ st.status }}</span>:
-                {{ st.description }}
+            <li class="mb-2">
+                <strong>{{ st.title }}</strong> &bull;
+                <span class="badge {{ 'bg-info-subtle text-info-emphasis border border-info-subtle' if st.learning_status == 'Learning Completed' else ('bg-warning-subtle text-warning-emphasis border border-warning-subtle' if st.learning_status == 'In Progress' else 'bg-light text-muted border') }}">
+                    Learning: {{ st.learning_status }}
+                </span>
+                {% if st.assessment_status %}
+                <span class="badge {{ 'bg-success' if st.proficiency_status in ('Verified', 'Mentor-Verified') else 'bg-light text-muted border' }}">
+                    Proficiency: {{ st.proficiency_status }} ({{ st.assessment_status }})
+                </span>
+                {% endif %}
+                <div class="text-muted">{{ st.description }}</div>
             </li>
             {% endfor %}
         </ol>
@@ -211,16 +371,57 @@
         {% endif %}
     </div>
 
-    <!-- Document Footer & Sign-off -->
-    <div class="border-top pt-4 mt-4 d-flex justify-content-between align-items-center text-muted small">
-        <div>
-            <span>Verified by SkillGuide Academic Engine</span><br>
-            <span>SHA-256 Ledger Provenance Protocol</span>
-        </div>
-        <div class="text-end">
-            <div style="border-bottom: 1px solid #aaa; width: 160px; margin-bottom: 4px;"></div>
-            <span>Department Evaluator Signature</span>
+    <!-- SECTION 7: Cryptographic Report Verification & Authenticity -->
+    <div class="border-top pt-4 mt-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-9">
+                <div class="fw-bold small text-primary mb-1"><i class="bi bi-shield-lock-fill me-1"></i> Cryptographic Report Provenance</div>
+                <div class="small text-muted">
+                    <div><strong>Report Verification ID:</strong> <code>{{ report_verification['report_id'] }}</code></div>
+                    <div><strong>SHA-256 Digest:</strong> <code style="word-break: break-all;">{{ report_verification['verification_hash'] }}</code></div>
+                    <div><strong>Public Verification URL:</strong> <a href="{{ verify_url }}" target="_blank" rel="noopener noreferrer">{{ verify_url }}</a></div>
+                    {% if report_verification['attempt_refs'] %}
+                    <div class="mt-1"><strong>Linked Attempt IDs:</strong>
+                        {% for ref in report_verification['attempt_refs'][:4] %}
+                        <code class="me-1">{{ ref.attempt_id[:8] }}</code>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-3 text-md-end text-center">
+                <div id="reportQrBox" class="d-inline-block p-2 border rounded-3 bg-white" data-verify-url="{{ verify_url }}"></div>
+                <div class="text-muted" style="font-size: 0.7rem;">Scan to Verify Report</div>
+            </div>
         </div>
     </div>
 </div>
+
+<!-- Server-validated real database JSON payload for Report Chart.js visualizations -->
+<script id="reportChartPayload" type="application/json">{{ chart_data|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const payloadEl = document.getElementById('reportChartPayload');
+    if (payloadEl && typeof initReportCharts === 'function') {
+        try {
+            const chartData = JSON.parse(payloadEl.textContent);
+            initReportCharts(chartData);
+        } catch (e) {
+            console.warn('Report chart init failed:', e);
+        }
+    }
+
+    const qrBox = document.getElementById('reportQrBox');
+    if (qrBox && typeof QRCode !== 'undefined') {
+        const url = qrBox.dataset.verifyUrl;
+        if (url) {
+            new QRCode(qrBox, { text: url, width: 92, height: 92, colorDark: '#1e1b4b', colorLight: '#ffffff' });
+        }
+    }
+});
+</script>
 {% endblock %}

@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}SkillGuide{% endblock %} - AI Career & Skill Platform</title>
 
     <!-- Bootstrap 5.3 & Bootstrap Icons -->
@@ -201,19 +202,11 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted">Your verified skill to teach in return:</label>
+                        <label class="form-label small fw-bold text-muted">Your verified skill to offer in return (optional):</label>
                         <select class="form-select" id="modalTeachSkillSelect">
-                            <option value="General Guidance">General Technical Guidance & Code Review</option>
-                            <option value="Python">Python (Verified)</option>
-                            <option value="SQL">SQL (Verified)</option>
-                            <option value="JavaScript">JavaScript (Verified)</option>
-                            <option value="Java">Java (Verified)</option>
-                            <option value="HTML">HTML (Verified)</option>
-                            <option value="CSS">CSS (Verified)</option>
-                            <option value="Machine Learning">Machine Learning (Verified)</option>
-                            <option value="Data Analysis">Data Analysis (Verified)</option>
+                            <option value="Peer Study Support">Peer Study Support (No Verified Skill Required)</option>
                         </select>
-                        <small class="text-muted">Note: Only verified skills are eligible for teaching in Skill Swap.</small>
+                        <small class="text-muted">Only skills you have verified via technical assessment appear as teachable options.</small>
                     </div>
 
                     <div class="mb-3">
@@ -238,14 +231,44 @@
                         <h5 class="modal-title fw-bold" id="techAssessmentModalTitle">Technical Verification Assessment</h5>
                         <p class="text-muted small mb-0" id="techAssessmentModalSubtitle">Complete all questions to verify your technical proficiency.</p>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle d-none" id="techAssessmentTimerBadge">
+                            <i class="bi bi-clock me-1"></i><span id="techAssessmentTimerText">15:00</span>
+                        </span>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
                 </div>
                 <div class="modal-body p-4">
+                    <div id="techAssessmentNotice" class="alert alert-info small d-none mb-3"></div>
+
+                    <!-- Assessment Progress Header (Question X of Y + Progress Bar + Navigator Pills) -->
+                    <div id="techAssessmentProgressWrap" class="d-none mb-3 p-3 bg-light border rounded-3">
+                        <div class="d-flex justify-content-between align-items-center small mb-2">
+                            <span class="fw-bold text-primary" id="techQuestionCounter">Question 1 of 10</span>
+                            <span class="text-muted" id="techAnsweredCounter">0 of 10 answered</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 8px;">
+                            <div id="techProgressBar" class="progress-bar bg-primary" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div id="techQuestionNavPills" class="d-flex flex-wrap gap-1 mt-2"></div>
+                    </div>
+
                     <form id="techAssessmentForm"></form>
+                    <div id="techAssessmentResultBox" class="d-none"></div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Exit</button>
-                    <button type="button" class="btn btn-primary" id="submitTechAssessmentBtn" onclick="submitTechnicalAssessmentModal()">Submit & Verify Skill</button>
+                <div class="modal-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary d-none" id="techPrevBtn" onclick="navigateTechQuestion(-1)">
+                            <i class="bi bi-arrow-left me-1"></i>Previous
+                        </button>
+                        <button type="button" class="btn btn-outline-primary d-none" id="techNextBtn" onclick="navigateTechQuestion(1)">
+                            Next<i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-primary" id="submitTechAssessmentBtn" onclick="submitTechnicalAssessmentModal()">Submit Assessment</button>
+                    </div>
                 </div>
             </div>
         </div>

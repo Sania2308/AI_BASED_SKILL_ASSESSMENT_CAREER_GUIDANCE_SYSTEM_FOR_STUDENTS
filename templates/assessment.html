@@ -5,14 +5,14 @@
 <div class="page-header-row">
     <div>
         <h1 class="page-title">Skill Assessment & Technical Verification</h1>
-        <p class="page-subtitle">Extract skills from your resume, verify technical expertise, and evaluate multi-domain problem solving</p>
+        <p class="page-subtitle">Ingest resume skills, verify technical mastery with randomized MCQs, and complete the objective 5-domain competency test</p>
     </div>
     <div class="d-flex gap-2">
         <a href="#technicalVerificationSection" class="btn-primary-gradient">
             <i class="bi bi-shield-check"></i> Technical Tests
         </a>
         <a href="#overallAssessmentSection" class="btn-secondary-outline">
-            <i class="bi bi-ui-checks"></i> 5-Domain Test
+            <i class="bi bi-ui-checks"></i> 5-Domain MCQ
         </a>
     </div>
 </div>
@@ -25,21 +25,25 @@
     </div>
 
     <p class="text-muted small">
-        SkillGuide uses transparent, controlled-vocabulary natural language processing to ingest skills from your resume document or pasted text.
-        Upload a document (<strong>PDF, DOCX, or TXT</strong>) or paste your summary directly.
+        Upload a verified resume document (<strong>PDF, DOCX, or TXT</strong> up to 5 MB) or paste a skills summary.
+        <strong>Important:</strong> NLP extraction only detects <em>claimed</em> skills—it does not prove proficiency.
+        Skills are only promoted to <strong>Assessment-Verified</strong> or <strong>Mentor-Verified</strong> after passing an objective MCQ assessment.
     </p>
 
     <div class="row g-3 mb-3">
         <!-- File Upload Card -->
         <div class="col-md-5">
-            <div class="p-3 border rounded-3 bg-light bg-opacity-50 h-100 d-flex flex-direction-column justify-content-between">
+            <div class="p-3 border rounded-3 bg-light bg-opacity-50 h-100 d-flex flex-column justify-content-between">
                 <div>
-                    <h6 class="fw-bold mb-1"><i class="bi bi-cloud-arrow-up text-primary me-2"></i>Upload Resume File</h6>
-                    <p class="text-muted small mb-3">Supports PDF, DOCX, and TXT files up to 5 MB.</p>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-cloud-arrow-up text-primary me-2"></i>Upload Resume File</h6>
+                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle small">Resume-Extracted</span>
+                    </div>
+                    <p class="text-muted small mb-3">Validates file signatures for PDF, DOCX, and TXT files (max 5 MB).</p>
                 </div>
                 <div>
-                    <input type="file" id="resumeFileInput" class="form-control mb-2" accept=".pdf,.docx,.txt" onchange="handleResumeUpload(event)">
-                    <button class="btn btn-sm btn-outline-primary w-100" id="uploadResumeBtn" onclick="document.getElementById('resumeFileInput').click();">
+                    <input type="file" id="resumeFileInput" class="form-control mb-2" accept=".pdf,.docx,.txt" onchange="handleResumeUpload(event)" aria-label="Upload resume file">
+                    <button type="button" class="btn btn-sm btn-outline-primary w-100" id="uploadResumeBtn" onclick="document.getElementById('resumeFileInput').click();">
                         <i class="bi bi-upload me-1"></i> Choose File & Ingest
                     </button>
                 </div>
@@ -49,13 +53,20 @@
         <!-- Or Paste Text Card -->
         <div class="col-md-7">
             <div class="p-3 border rounded-3 bg-light bg-opacity-50">
-                <h6 class="fw-bold mb-1"><i class="bi bi-clipboard-data text-primary me-2"></i>Or Paste Resume / Skills Summary</h6>
-                <textarea id="resumeTextarea" class="form-control mb-2" rows="4" placeholder="Example: Experienced in Python, SQL, and Data Analysis with Pandas and Excel. Familiar with Machine Learning models, Git, HTML, CSS, and full stack web development using Flask..."></textarea>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-clipboard-data text-warning me-2"></i>Or Paste Resume / Skills Summary</h6>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small">Self-Reported (Unverified)</span>
+                </div>
+                <p class="text-muted small mb-2">
+                    <i class="bi bi-exclamation-circle text-warning me-1"></i>
+                    Manually pasted skills are labeled <strong>Self-Reported (Unverified)</strong> and carry reduced weight until verified via MCQ assessment.
+                </p>
+                <textarea id="resumeTextarea" class="form-control mb-2" rows="3" placeholder="Example: Worked on Python, SQL, Data Analysis with Pandas, HTML, CSS, C++, and Flask..."></textarea>
                 <div class="d-flex gap-2">
-                    <button class="btn btn-sm btn-primary" id="extractSkillsBtn" onclick="extractSkills()">
+                    <button type="button" class="btn btn-sm btn-primary" id="extractSkillsBtn" onclick="extractSkills()">
                         <i class="bi bi-cpu me-1"></i> Extract Skills via NLP
                     </button>
-                    <button class="btn btn-sm btn-light border" onclick="resetSkills()">
+                    <button type="button" class="btn btn-sm btn-light border" onclick="resetSkills()">
                         <i class="bi bi-trash3 me-1"></i> Clear Saved Skills
                     </button>
                 </div>
@@ -63,85 +74,124 @@
         </div>
     </div>
 
-    <!-- Extracted Skills Display (Categorized) -->
+    <!-- Verification Legend -->
+    <div class="d-flex flex-wrap gap-2 mb-3 small align-items-center">
+        <span class="text-muted fw-semibold">Skill Status Legend:</span>
+        <span class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i>Assessment-Verified</span>
+        <span class="badge bg-success bg-opacity-75"><i class="bi bi-people-fill me-1"></i>Mentor-Verified</span>
+        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><i class="bi bi-file-earmark-check me-1"></i>Resume-Extracted (Unverified)</span>
+        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle"><i class="bi bi-pencil me-1"></i>Self-Reported (Unverified)</span>
+    </div>
+
+    <!-- Extracted Skills Display (Categorized with Explicit Verification Badges) -->
     <div class="border rounded-3 p-3 bg-white mb-3" id="extractedSkillsContainer">
-        <h6 class="small fw-bold text-muted text-uppercase mb-2">Detected Skills by Engineering Category:</h6>
+        <h6 class="small fw-bold text-muted text-uppercase mb-2">Detected & Classified Skills by Category:</h6>
         {% if categorized_extracted %}
-            {% for category, skills in categorized_extracted.items() %}
+            {% for category, items in categorized_extracted.items() %}
             <div class="mb-3">
                 <span class="small fw-bold text-primary text-uppercase me-2">{{ category }}:</span>
-                <div class="d-inline-flex flex-wrap gap-1 align-items-center">
-                    {% for s in skills %}
-                    <span class="skill-tag claimed"><i class="bi bi-check-circle-fill text-primary me-1"></i>{{ s }}</span>
+                <div class="d-inline-flex flex-wrap gap-2 align-items-center">
+                    {% for item in items %}
+                    <span class="badge rounded-pill px-3 py-2 border {{ 'bg-success text-white border-success' if item.badge == 'success' else ('bg-info-subtle text-info-emphasis border-info-subtle' if item.badge == 'info' else 'bg-warning-subtle text-warning-emphasis border-warning-subtle') }}">
+                        <i class="bi {{ 'bi-patch-check-fill' if item.badge == 'success' else ('bi-file-earmark-text' if item.badge == 'info' else 'bi-exclamation-circle') }} me-1"></i>
+                        {{ item.skill }} &bull; <span class="fw-normal">{{ item.status_label }}</span>
+                    </span>
                     {% endfor %}
                 </div>
             </div>
             {% endfor %}
         {% else %}
-            <div class="text-muted small">No resume skills extracted yet. Upload a document or paste text above.</div>
+            <div class="text-muted small">No resume or self-reported skills saved yet. Upload a document or paste text above.</div>
         {% endif %}
     </div>
 
     <!-- Academic Explainable NLP Box -->
     <div class="p-3 bg-info-subtle border border-info-subtle rounded-3 small">
-        <strong class="text-info-emphasis"><i class="bi bi-info-circle-fill me-1"></i> How the NLP Prototype Works (Academic Viva Disclosure):</strong>
+        <strong class="text-info-emphasis"><i class="bi bi-info-circle-fill me-1"></i> Academic Transparency Note:</strong>
         <p class="mb-0 text-muted mt-1">
-            SkillGuide normalizes student text into tokens, maps case-insensitive word boundaries, and matches against an academic dictionary of engineering technologies and soft skills. It operates deterministically without unexplainable black-box hallucinations.
+            NLP extraction uses deterministic word-boundary matching against our controlled taxonomy and database skill catalog.
+            Because resumes and pasted text can be self-claimed, SkillGuide strictly separates claimed skills from assessment-verified and mentor-verified credentials.
         </p>
     </div>
 </div>
 
-<!-- SECTION 2: Technical Skill Verification (10 Skills) -->
+<!-- SECTION 2: Dynamic Technical Skill Verification -->
 <div class="sg-card mb-4" id="technicalVerificationSection">
     <div class="sg-card-header">
         <div>
             <h3 class="sg-card-title"><i class="bi bi-patch-check-fill text-primary"></i> 2. Technical Skill Verification</h3>
-            <p class="text-muted small mb-0">Complete rigorous 10-question MCQ assessments across 10 core technologies to earn verified badges.</p>
+            <p class="text-muted small mb-0">Randomized, timed, server-graded MCQ assessments with shuffled options and unseen-question prioritization.</p>
         </div>
-        <span class="badge bg-success-subtle text-success border border-success-subtle">10 Available Tests</span>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">{{ technical_skills|length }} Active Skills</span>
     </div>
 
     <!-- Verification Flow Graphic -->
-    <div class="d-flex align-items-center justify-content-center gap-3 p-3 bg-light rounded-3 mb-4 text-center small text-muted">
-        <span><i class="bi bi-tag text-primary"></i> Claimed Skill</span>
+    <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 p-3 bg-light rounded-3 mb-4 text-center small text-muted">
+        <span><i class="bi bi-tag text-warning"></i> Unverified Claim</span>
         <i class="bi bi-arrow-right text-muted"></i>
-        <span><i class="bi bi-pencil-square text-warning"></i> 10-Question Test</span>
+        <span><i class="bi bi-shuffle text-primary"></i> Randomized Timed MCQ</span>
         <i class="bi bi-arrow-right text-muted"></i>
-        <span><i class="bi bi-trophy text-info"></i> Score Graded</span>
+        <span><i class="bi bi-server text-info"></i> Authoritative Backend Grading</span>
         <i class="bi bi-arrow-right text-muted"></i>
-        <span><i class="bi bi-shield-check text-success"></i> Blockchain Hash Badge</span>
+        <span><i class="bi bi-shield-check text-success"></i> Verified Hash Credential</span>
     </div>
 
-    <!-- 10 Technical Skills Grid -->
+    {% if technical_skills %}
     <div class="row g-3">
         {% for s in technical_skills %}
-        {% set v = verified_map.get(s) %}
+        {% set v = s.verification %}
         <div class="col-md-6 col-lg-4">
             <div class="p-3 border rounded-3 bg-surface h-100 d-flex flex-column justify-content-between position-relative shadow-sm">
                 <div>
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <strong class="fs-6">{{ s }}</strong>
-                        {% if v %}
-                        <span class="badge-level {{ v.level|lower }}">{{ v.level }} &bull; {{ v.score }}%</span>
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <strong class="fs-6 d-block">{{ s.name }}</strong>
+                            <span class="badge bg-light text-muted border small">{{ s.category }}</span>
+                        </div>
+                        {% if s.verified %}
+                        <span class="badge bg-success">
+                            <i class="bi bi-patch-check-fill me-1"></i>
+                            {{ 'Mentor-Verified' if v.verification_source == 'mentor_verified' else 'Assessment-Verified' }} &bull; {{ v.score }}%
+                        </span>
+                        {% elif v %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                            Needs Improvement &bull; {{ v.score }}%
+                        </span>
                         {% else %}
-                        <span class="badge bg-light text-muted border">Unverified</span>
+                        <span class="badge bg-light text-muted border">Not Assessed</span>
                         {% endif %}
                     </div>
-                    <p class="text-muted small mb-3">
+                    <p class="text-muted small mb-2">
                         {% if v %}
-                        Verified on {{ v.taken_at.split('T')[0] }}. Correct: {{ v.correct }}/{{ v.total }}.
+                        Last attempt: {{ v.taken_at.split('T')[0] }} ({{ v.correct }}/{{ v.total }}). Pass threshold: {{ s.passing_score }}%.
                         {% else %}
-                        10 questions assessing core syntax, algorithms, and practical usage.
+                        {{ s.description or 'Randomized technical MCQ evaluating syntax, concepts, and practical engineering usage.' }}
                         {% endif %}
                     </p>
+                    <div class="d-flex justify-content-between small text-muted mb-3">
+                        <span><i class="bi bi-collection me-1"></i>{{ s.question_count }} Qs in bank</span>
+                        <span><i class="bi bi-clock-history me-1"></i>{{ s.attempts_last_24h }}/{{ s.max_attempts_24h }} today</span>
+                    </div>
                 </div>
 
                 <div class="d-flex gap-2">
-                    <button class="btn btn-sm {{ 'btn-outline-primary' if v else 'btn-primary' }} w-100" onclick="startTechnicalAssessment('{{ s }}')">
+                    {% if s.question_count > 0 %}
+                    <button
+                        type="button"
+                        class="btn btn-sm {{ 'btn-outline-primary' if s.verified else 'btn-primary' }} w-100 js-start-tech-assessment"
+                        data-skill-id="{{ s.id }}"
+                        data-skill-name="{{ s.name }}"
+                        {{ 'disabled' if not s.can_attempt else '' }}
+                    >
                         <i class="bi {{ 'bi-arrow-repeat' if v else 'bi-play-circle' }} me-1"></i>
-                        {{ 'Retake Test' if v else 'Take Assessment' }}
+                        {% if not s.can_attempt %}Daily Limit Reached{% elif s.verified %}Retake Assessment{% else %}Start Assessment{% endif %}
                     </button>
-                    {% if v and v.verification_hash %}
+                    {% else %}
+                    <button type="button" class="btn btn-sm btn-light border w-100" disabled>
+                        <i class="bi bi-hourglass-split me-1"></i> Questions Coming Soon
+                    </button>
+                    {% endif %}
+                    {% if s.verified and v and v.verification_hash %}
                     <a href="{{ url_for('verification.direct_verify', token=v.verification_hash) }}" class="btn btn-sm btn-light border" title="View Cryptographic Verification Certificate">
                         <i class="bi bi-link-45deg"></i>
                     </a>
@@ -151,46 +201,98 @@
         </div>
         {% endfor %}
     </div>
+    {% else %}
+    <div class="text-center py-4 text-muted small">
+        No active technical assessments are currently configured. Administrators can add skills and questions from the Admin Portal.
+    </div>
+    {% endif %}
+
+    <div class="mt-3 p-2 px-3 bg-light border rounded-3 small text-muted">
+        <i class="bi bi-shield-lock me-1 text-primary"></i>
+        <strong>Anti-Cheating Controls & Limitations:</strong> Correct answers are never sent to the browser before submission; questions are randomized with unseen-first prioritization, answer options are shuffled per attempt, and scores/timers/attempt limits are enforced server-side. As with all unproctored online MCQs, external off-screen reference cannot be completely prevented.
+    </div>
 </div>
 
-<!-- SECTION 3: Overall 5-Domain Competency Assessment -->
+<!-- SECTION 3: Objective 5-Domain Competency MCQ Assessment (Replaces Self-Rating) -->
 <div class="sg-card mb-4" id="overallAssessmentSection">
     <div class="sg-card-header">
         <div>
-            <h3 class="sg-card-title"><i class="bi bi-pie-chart text-primary"></i> 3. Broad 5-Domain Competency Assessment</h3>
-            <p class="text-muted small mb-0">Evaluates Technical Skills, Problem Solving, Communication, Domain Knowledge, and Learning Ability (1-5 scale).</p>
+            <h3 class="sg-card-title"><i class="bi bi-pie-chart text-primary"></i> 3. Broad 5-Domain Competency Assessment (Objective MCQ)</h3>
+            <p class="text-muted small mb-0">
+                Objective 10-question scenario-based MCQ test (2 questions per domain across Technical Skills, Problem Solving, Communication, Domain Knowledge, and Learning Ability).
+            </p>
         </div>
         <div class="text-end">
-            <span class="small text-muted d-block">Current Score:</span>
-            <span class="fs-4 fw-bold text-primary" id="liveAssessmentScoreDisplay">{{ latest['overall'] if latest else 0 }}%</span>
+            <span class="small text-muted d-block">Latest Objective Score:</span>
+            {% if latest %}
+            <span class="fs-4 fw-bold text-primary" id="liveAssessmentScoreDisplay">{{ latest['overall'] }}%</span>
+            {% else %}
+            <span class="badge bg-secondary fs-6" id="liveAssessmentScoreDisplay">Not Assessed</span>
+            {% endif %}
         </div>
     </div>
 
-    <form id="broadAssessmentForm">
-        {% for q in broad_questions %}
-        <div class="question-block">
-            <div class="question-header">
-                <span class="question-badge">{{ q.id }}</span>
-                <span class="question-title-text">{{ q.text }}</span>
-                <span class="question-cat-tag">{{ q.category }}</span>
-            </div>
-            <div class="mcq-options-grid">
-                {% for val, label in rating_options %}
-                <label class="mcq-option-label">
-                    <input type="radio" name="broad_q_{{ q.id }}" value="{{ val }}" required>
-                    <span>{{ label }}</span>
-                </label>
-                {% endfor %}
+    <!-- Current Domain Performance Summary (Real DB Scores Only) -->
+    {% if latest %}
+    <div class="row g-2 mb-4">
+        {% set dom_list = [
+            ('Technical Skills', latest['technical'], 'primary'),
+            ('Problem Solving', latest['problem_solving'], 'primary'),
+            ('Communication', latest['communication'], 'warning'),
+            ('Domain Knowledge', latest['domain_knowledge'], 'info'),
+            ('Learning Ability', latest['learning_ability'], 'success')
+        ] %}
+        {% for dname, dscore, dcolor in dom_list %}
+        <div class="col-6 col-md">
+            <div class="p-2 border rounded-3 bg-light text-center h-100">
+                <div class="small text-muted">{{ dname }}</div>
+                <div class="fw-bold fs-5 text-{{ dcolor }}">{{ dscore }}%</div>
+                <div class="progress mt-1" style="height: 5px;">
+                    <div class="progress-bar bg-{{ dcolor }}" style="width: {{ dscore }}%;"></div>
+                </div>
             </div>
         </div>
         {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-light border small mb-4 d-flex align-items-center gap-2">
+        <i class="bi bi-info-circle text-primary fs-5"></i>
+        <div>
+            You have not completed the objective 5-domain competency assessment yet. Complete the 10-question MCQ below to generate verified competency scores across all 5 domains.
+        </div>
+    </div>
+    {% endif %}
 
-        <div class="d-flex justify-content-end mt-4">
-            <button type="submit" class="btn-primary-gradient px-4 py-2" id="submitBroadAssessmentBtn">
-                <i class="bi bi-check2-all me-1"></i> Submit Comprehensive Assessment
+    <!-- Launch / Interactive MCQ Area -->
+    <div id="competencyLaunchBox" class="p-4 border rounded-3 bg-light bg-opacity-50 text-center">
+        <h5 class="fw-bold mb-2">Ready for Your 10-Question Objective Competency Assessment?</h5>
+        <p class="text-muted small mb-3 mx-auto" style="max-width: 640px;">
+            Self-ratings have been replaced with objective scenario-based MCQs drawn randomly from our 5-domain question bank (2 questions per domain, shuffled options, 20-minute server timer, authoritative backend grading).
+        </p>
+        <button type="button" class="btn-primary-gradient px-4 py-2" id="startCompetencyBtn" onclick="startCompetencyAssessment()">
+            <i class="bi bi-play-circle-fill me-1"></i> {{ 'Retake 5-Domain MCQ Assessment' if latest else 'Start 10-Question Competency MCQ' }}
+        </button>
+    </div>
+
+    <div id="competencyActiveBox" class="d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center p-3 bg-primary-subtle border border-primary-subtle rounded-3 mb-3">
+            <div class="small fw-semibold text-primary">
+                <i class="bi bi-ui-checks me-1"></i> Objective 5-Domain Assessment In Progress (10 Questions &bull; 2 per Domain)
+            </div>
+            <div class="badge bg-primary text-white px-3 py-2" id="competencyTimerBadge">
+                <i class="bi bi-clock me-1"></i><span id="competencyTimerText">20:00</span>
+            </div>
+        </div>
+        <form id="competencyMcqForm"></form>
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <button type="button" class="btn btn-light border" onclick="cancelCompetencyAttemptUI()">Cancel</button>
+            <button type="button" class="btn-primary-gradient px-4 py-2" id="submitCompetencyBtn" onclick="submitCompetencyAssessment()">
+                <i class="bi bi-check2-all me-1"></i> Submit Competency Assessment
             </button>
         </div>
-    </form>
+    </div>
+
+    <div id="competencyResultBox" class="d-none mt-4"></div>
 </div>
 
 <!-- SECTION 4: Assessment History & Retake Audit Trail -->
@@ -207,7 +309,7 @@
                 <tr>
                     <th>Assessment Type</th>
                     <th>Score (%)</th>
-                    <th>Level</th>
+                    <th>Status / Level</th>
                     <th>Correct Answers</th>
                     <th>Date Attempted</th>
                 </tr>
@@ -217,7 +319,7 @@
                 <tr>
                     <td><strong>{{ h.assessment_type }}</strong></td>
                     <td>
-                        <span class="badge {{ 'bg-success' if h.score >= 70 else ('bg-warning text-dark' if h.score >= 40 else 'bg-secondary') }}">
+                        <span class="badge {{ 'bg-success' if h.score >= 60 else ('bg-warning text-dark' if h.score >= 40 else 'bg-danger') }}">
                             {{ h.score }}%
                         </span>
                     </td>
@@ -231,7 +333,7 @@
     </div>
     {% else %}
     <div class="text-center py-4 text-muted small">
-        No assessment attempts logged yet. Take a technical or overall test above to begin your audit trail.
+        No assessment attempts logged yet. Take a technical or 5-domain competency MCQ above to begin your audit trail.
     </div>
     {% endif %}
 </div>

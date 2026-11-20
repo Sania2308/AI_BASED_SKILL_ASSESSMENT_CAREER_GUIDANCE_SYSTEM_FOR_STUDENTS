@@ -1,52 +1,11 @@
 import unittest
-import re
-
-def translate_query_for_postgres(sql: str) -> str:
-    """Translates SQLite-style queries with '?' placeholders to PostgreSQL '%s' placeholders,
-    preserving '?' inside string literals."""
-    tokens = []
-    in_single_quote = False
-    in_double_quote = False
-    i = 0
-    n = len(sql)
-    while i < n:
-        c = sql[i]
-        if c == "'" and not in_double_quote:
-            if i + 1 < n and sql[i+1] == "'":
-                tokens.append("''")
-                i += 2
-                continue
-            in_single_quote = not in_single_quote
-            tokens.append(c)
-        elif c == '"' and not in_single_quote:
-            if i + 1 < n and sql[i+1] == '"':
-                tokens.append('""')
-                i += 2
-                continue
-            in_double_quote = not in_double_quote
-            tokens.append(c)
-        elif c == '?' and not in_single_quote and not in_double_quote:
-            tokens.append('%s')
-        else:
-            tokens.append(c)
-        i += 1
-    return "".join(tokens)
-
-
-class PostgresRow(dict):
-    """Row object that acts as a dict and a sequence, matching sqlite3.Row."""
-    def __init__(self, cols, vals):
-        super().__init__(zip(cols, vals))
-        self._vals = list(vals)
-        self._cols = list(cols)
-
-    def __getitem__(self, item):
-        if isinstance(item, int):
-            return self._vals[item]
-        return super().__getitem__(item)
-
-    def keys(self):
-        return self._cols
+from app.db import (
+    translate_query_for_postgres,
+    PostgresRow,
+    normalize_postgres_url,
+    get_db
+)
+from app import create_app
 
 
 class TestDBAdapter(unittest.TestCase):
@@ -72,5 +31,37 @@ class TestDBAdapter(unittest.TestCase):
         self.assertEqual(dict(row), {"id": 101, "name": "Test User", "email": "test@domain.com", "points": 50})
         self.assertEqual(list(row.keys()), cols)
 
+    def test_normalize_postgres_url(self):
+        # Converts postgres:// to postgresql:// and adds sslmode=require
+        url1 = "postgres://user:pass@ep-test.supabase.co:5432/postgres"
+        norm1 = normalize_postgres_url(url1)
+        self.assertTrue(norm1.startswith("postgresql://"))
+        self.assertIn("sslmode=require", norm1)
+
+        # Preserves existing parameters and appends sslmode=require
+        url2 = "postgresql://user:pass@ep-test.supabase.co:5432/postgres?channel=1"
+        norm2 = normalize_postgres_url(url2)
+        self.assertTrue(norm2.startswith("postgresql://"))
+        self.assertIn("&sslmode=require", norm2)
+
+        # Does not duplicate if already present
+        url3 = "postgresql://user:pass@ep-test.supabase.co:5432/postgres?sslmode=require"
+        norm3 = normalize_postgres_url(url3)
+        self.assertEqual(norm3.count("sslmode=require"), 1)
+
+    def test_production_missing_database_url_fails_explicitly(self):
+        # In production mode without DATABASE_URL, get_db must raise RuntimeError
+        app = create_app({
+            "TESTING": True,
+            "IS_PRODUCTION": True,
+            "DATABASE_URL": None
+        })
+        with app.app_context():
+            with self.assertRaises(RuntimeError) as ctx:
+                get_db()
+            self.assertIn("DATABASE_URL", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
+

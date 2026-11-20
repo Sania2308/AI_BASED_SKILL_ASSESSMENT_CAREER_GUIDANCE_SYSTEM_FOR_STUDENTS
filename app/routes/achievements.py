@@ -51,7 +51,7 @@ def achievements_view():
         LEFT JOIN skill_assessments s ON u.id = s.user_id
         LEFT JOIN user_achievements ua ON u.id = ua.user_id
         WHERE u.role = 'student'
-        GROUP BY u.id
+        GROUP BY u.id, u.name, u.course, u.year, u.skill_points
         ORDER BY u.skill_points DESC, verified_count DESC
         LIMIT 10
     """)

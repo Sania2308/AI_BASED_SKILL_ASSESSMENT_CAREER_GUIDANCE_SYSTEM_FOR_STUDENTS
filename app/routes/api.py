@@ -23,10 +23,10 @@ def legacy_extract_skills():
     now_str = datetime.now().isoformat(timespec="seconds")
 
     for s in result["skills"]:
-        cat = result["categorized"].get(s, "General")
+        cat = result["skill_categories"].get(s, "General")
         db.execute("""
-            INSERT INTO extracted_skills (user_id, skill, category, source, created_at)
-            VALUES (?, ?, ?, 'text', ?)
+            INSERT INTO extracted_skills (user_id, skill, category, source, verification_status, created_at)
+            VALUES (?, ?, ?, 'text', 'self_reported', ?)
             ON CONFLICT(user_id, skill) DO NOTHING
         """, (user_id, s, cat, now_str))
 
@@ -89,21 +89,34 @@ def legacy_assessment():
     })
 
 
-@api_bp.route("/api/technical-assessment/<skill>", methods=["GET", "POST"])
+@api_bp.route("/api/technical-assessment/<path:skill>", methods=["GET", "POST"])
 def legacy_technical_assessment(skill):
     user_id = session.get("user_id")
     if not user_id:
         return jsonify({"error": "Login required"}), 401
 
+    from app.services.assessment_service import resolve_technical_skill
+    db = get_db()
+    resolved = resolve_technical_skill(db, skill)
     canonical = {k.lower(): k for k in TECHNICAL_QUESTION_BANK}
-    norm_skill = canonical.get(skill.strip().lower())
+    norm_skill = resolved["name"] if resolved else canonical.get(skill.strip().lower())
     if not norm_skill:
         return jsonify({"error": "No assessment is available for this technical skill yet."}), 404
 
     if request.method == "GET":
-        questions = []
-        for idx, (q_text, opts, _) in enumerate(TECHNICAL_QUESTION_BANK[norm_skill], 1):
-            questions.append({"id": idx, "text": q_text, "options": opts})
+        if resolved:
+            q_rows = db.execute(
+                "SELECT id, question_text, option_a, option_b, option_c, option_d FROM technical_questions WHERE skill_id = ? AND is_active = 1 ORDER BY id ASC LIMIT 10",
+                (resolved["id"],),
+            ).fetchall()
+            questions = [
+                {"id": idx, "question_id": q["id"], "text": q["question_text"], "options": [q["option_a"], q["option_b"], q["option_c"], q["option_d"]]}
+                for idx, q in enumerate(q_rows, 1)
+            ]
+        else:
+            questions = []
+            for idx, (q_text, opts, _) in enumerate(TECHNICAL_QUESTION_BANK[norm_skill], 1):
+                questions.append({"id": idx, "text": q_text, "options": opts})
         return jsonify({"skill": norm_skill, "questions": questions})
 
     # POST submit

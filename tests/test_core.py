@@ -38,6 +38,10 @@ class SkillGuideCoreTestCase(unittest.TestCase):
             "course": "B.Tech CSE",
             "year": "3rd Year"
         }, follow_redirects=True)
+        from app.services.email_service import get_test_outbox
+        outbox = get_test_outbox()
+        if outbox:
+            self.client.post("/verify-otp", data={"email": email, "otp": outbox[-1]["otp"]}, follow_redirects=True)
         return self.client.post("/login", data={"email": email, "password": password}, follow_redirects=True)
 
     # 1. Test Authentication Workflow (Signup, Login, Logout)
@@ -52,7 +56,23 @@ class SkillGuideCoreTestCase(unittest.TestCase):
             "year": "4th Year"
         }, follow_redirects=True)
         self.assertEqual(res.status_code, 200)
-        self.assertIn(b"Jane Doe", res.data)
+        self.assertIn(b"jane@university.edu", res.data)
+
+        # Verify OTP
+        from app.services.email_service import get_test_outbox
+        outbox = get_test_outbox()
+        self.assertTrue(len(outbox) > 0)
+        otp = outbox[-1]["otp"]
+        res_otp = self.client.post("/verify-otp", data={"email": "jane@university.edu", "otp": otp}, follow_redirects=True)
+        self.assertEqual(res_otp.status_code, 200)
+
+        # Login
+        res_login = self.client.post("/login", data={
+            "email": "jane@university.edu",
+            "password": "securepassword"
+        }, follow_redirects=True)
+        self.assertEqual(res_login.status_code, 200)
+        self.assertIn(b"Jane Doe", res_login.data)
 
         # Logout
         res_logout = self.client.get("/logout", follow_redirects=True)
@@ -60,12 +80,12 @@ class SkillGuideCoreTestCase(unittest.TestCase):
         self.assertIn(b"Sign In", res_logout.data)
 
         # Login again
-        res_login = self.client.post("/login", data={
+        res_login2 = self.client.post("/login", data={
             "email": "jane@university.edu",
             "password": "securepassword"
         }, follow_redirects=True)
-        self.assertEqual(res_login.status_code, 200)
-        self.assertIn(b"Welcome back, Jane Doe", res_login.data)
+        self.assertEqual(res_login2.status_code, 200)
+        self.assertIn(b"Welcome back, Jane Doe", res_login2.data)
 
     # 2. Test Rule-Based NLP Skill Extraction
     def test_nlp_skill_extraction(self):

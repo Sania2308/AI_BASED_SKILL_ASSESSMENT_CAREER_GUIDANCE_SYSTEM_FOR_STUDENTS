@@ -24,12 +24,14 @@ def career_view():
         "communication": 0, "domain_knowledge": 0, "learning_ability": 0
     }
 
-    # Get extracted skills
-    cur = db.execute("SELECT skill FROM extracted_skills WHERE user_id = ? ORDER BY skill", (user_id,))
-    extracted_skills = [r["skill"] for r in cur.fetchall()]
+    # Get extracted skills with source metadata
+    cur = db.execute("SELECT skill, source, verification_status FROM extracted_skills WHERE user_id = ? ORDER BY skill", (user_id,))
+    ext_rows = cur.fetchall()
+    extracted_skills = [r["skill"] for r in ext_rows]
+    extracted_meta = {r["skill"].lower(): dict(r) for r in ext_rows}
 
     # Get verified skills
-    cur = db.execute("SELECT skill, level, score FROM skill_assessments WHERE user_id = ?", (user_id,))
+    cur = db.execute("SELECT skill, level, score, verification_source FROM skill_assessments WHERE user_id = ?", (user_id,))
     verified_map = {r["skill"]: dict(r) for r in cur.fetchall()}
 
     # Get preferred career
@@ -42,12 +44,13 @@ def career_view():
     has_evidence = bool(extracted_skills or has_assessment or verified_map)
 
     # Calculate 13 career tracks (gated if insufficient student evidence)
-    career_recommendations = calculate_career_matches(extracted_skills, verified_map, assessment, preferred_career) if has_evidence else []
+    career_recommendations = calculate_career_matches(extracted_skills, verified_map, assessment, preferred_career, extracted_meta=extracted_meta) if has_evidence else []
     top_career = career_recommendations[0] if career_recommendations else None
 
     # Active selected career for gap analysis
     selected_career = request.args.get("selected") or preferred_career or (top_career["name"] if top_career else "Data Analyst")
-    gap_analysis = perform_skill_gap_analysis(selected_career, extracted_skills, verified_map)
+    rm_rows = db.execute("SELECT step_id, title, status, skill_name FROM roadmap_progress WHERE user_id = ? AND career_name = ?", (user_id, selected_career)).fetchall()
+    gap_analysis = perform_skill_gap_analysis(selected_career, extracted_skills, verified_map, extracted_meta=extracted_meta, roadmap_steps=[dict(r) for r in rm_rows])
 
     return render_template(
         "career.html",
