@@ -1,4 +1,4 @@
-# SkillGuide — AI-Based Skill Assessment and Career Guidance System for Students
+# SkillGuide - AI-Based Skill Assessment and Career Guidance System for Students
 
 SkillGuide is a web-based student skill assessment and career guidance application. It helps students evaluate their competencies, identify technical skills, explore career paths, plan learning activities, and connect with peers for skill exchange.
 
